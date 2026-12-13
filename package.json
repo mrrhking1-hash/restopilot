@@ -13,6 +13,7 @@
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
+    "firebase": "^13.5.0",
     "htm": "^3.1.1",
     "lucide-react": "^0.460.0",
     "qrcode": "^1.5.4",

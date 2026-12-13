@@ -6,7 +6,7 @@ Application de gestion pour restaurant : caisse, commandes, tables, menu QR, sto
 
 **Lien public :** [https://mrrhking1-hash.github.io/restopilot/](https://mrrhking1-hash.github.io/restopilot/)
 
-L’application sera accessible sans mot de passe, conformément au choix actuel. Les données restent enregistrées dans le navigateur utilisé (`localStorage`) et ne sont pas synchronisées entre appareils.
+L’application s’ouvre avec l’identifiant administrateur `admin`. Les données de gestion se synchronisent avec Firebase Firestore. Les copies locales restent disponibles dans le navigateur en cas de coupure réseau.
 
 ## Démarrage local
 
@@ -46,12 +46,13 @@ npx cap sync
 
 Les plateformes natives peuvent ensuite être ouvertes dans Android Studio ou Xcode avec `npx cap open android` et `npx cap open ios`. La compilation et la publication dans les magasins nécessitent les outils de développement propres à chaque plateforme.
 
-## Données et confidentialité
+## Connexion et données
 
-- Les informations saisies sont conservées localement dans le navigateur de l’appareil.
-- Effacer les données du site dans le navigateur supprime les informations locales.
-- Il n’y a pas de connexion ni de mot de passe actuellement.
+- Le compte administrateur Firebase protège les commandes, produits, tables, stocks, réglages, clients et opérations de caisse.
+- Les données sont liées au compte `admin` et peuvent se synchroniser entre appareils.
+- Le mot de passe est remis directement au propriétaire ; il n’est pas enregistré dans ce dépôt public.
+- Les copies hors ligne sont conservées dans le navigateur de chaque appareil.
 
 ## Publication web
 
-Publier le contenu du dossier du projet sur un hébergeur de sites statiques, puis remplacer le lien ci-dessus par l’adresse publique. Pour l’instant, ce dossier n’est relié à aucun dépôt Git distant ni à un service de déploiement.
+Le site est déployé automatiquement sur GitHub Pages depuis la branche `main`. Firebase Auth et Firestore sont configurés dans le projet `restopilot-20261213`.

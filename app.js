@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createRoot } from 'react-dom/client';
 import htm from 'htm';
 import QRCode from 'qrcode';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { ADMIN_EMAIL, ADMIN_UID, auth, db } from './firebase-client.js';
+import { startFirestoreSync, stopFirestoreSync } from './firestore-sync.js';
 import {
   LayoutDashboard, ShoppingCart, UtensilsCrossed, Package, Table2, QrCode,
   BarChart3, Settings, Bell, Search, Plus, Minus, Trash2, X, Menu,
@@ -10,7 +13,7 @@ import {
   RefreshCw, CheckCircle2, AlertCircle, ChefHat,
   Calendar, Eye, Edit2, Check, XCircle, Download,
   ClipboardList, Wallet, Box, UserCircle, HelpCircle, ChevronLeft,
-  CircleDollarSign, Utensils, Globe, Info, Gift, Landmark, Volume2
+  CircleDollarSign, Utensils, Globe, Info, Gift, Landmark, Volume2, LogOut
 } from 'lucide-react';
 
 const html = htm.bind(React.createElement);
@@ -1477,6 +1480,85 @@ function getInitialRoute() {
   return 'dashboard';
 }
 
+function AdminLogin() {
+  const [username, setUsername] = useState('admin');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setError('');
+    if (username.trim().toLowerCase() !== 'admin') {
+      setError('Identifiant ou mot de passe incorrect.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
+    } catch (_) {
+      setError('Identifiant ou mot de passe incorrect.');
+      setPassword('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return html`
+    <main className="auth-screen">
+      <section className="auth-card" aria-labelledby="auth-title">
+        <div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div>
+        <p className="auth-eyebrow">ESPACE RESTAURANT</p>
+        <h1 id="auth-title">Connexion administrateur</h1>
+        <p className="auth-description">Connecte-toi pour accéder aux commandes, aux stocks et aux données synchronisées.</p>
+        <form className="auth-form" onSubmit=${submit}>
+          <label htmlFor="admin-username">Identifiant</label>
+          <input id="admin-username" name="username" autoComplete="username" value=${username} onInput=${e => setUsername(e.target.value)} required />
+          <label htmlFor="admin-password">Mot de passe</label>
+          <input id="admin-password" name="password" type="password" autoComplete="current-password" value=${password} onInput=${e => setPassword(e.target.value)} required />
+          ${error ? html`<p className="auth-error" role="alert">${error}</p>` : null}
+          <button className="auth-submit" type="submit" disabled=${busy}>${busy ? 'Connexion…' : 'Se connecter'}</button>
+        </form>
+        <p className="auth-footnote">Données protégées et synchronisées avec Firebase.</p>
+      </section>
+    </main>
+  `;
+}
+
+function FirebaseAdminGate() {
+  const [user, setUser] = useState(undefined);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => onAuthStateChanged(auth, async currentUser => {
+    if (!currentUser) {
+      stopFirestoreSync();
+      setUser(null);
+      setReady(true);
+      return;
+    }
+    if (currentUser.uid !== ADMIN_UID) {
+      await signOut(auth);
+      setUser(null);
+      setReady(true);
+      return;
+    }
+    setReady(false);
+    try {
+      await startFirestoreSync(db, currentUser);
+      PRODUCTS = loadProducts();
+      TABLES = loadTables();
+    } catch (error) {
+      reportAppError('Synchronisation Firebase indisponible, utilisation des données locales.', error);
+    }
+    setUser(currentUser);
+    setReady(true);
+  }), []);
+
+  if (!ready || user === undefined) return html`<main className="auth-screen"><p className="auth-loading">Chargement de RestoPilot…</p></main>`;
+  if (!user) return html`<${AdminLogin} />`;
+  return html`<${App} />`;
+}
+
 function App() {
   const [route, setRoute] = useState(getInitialRoute);
   const [sidebarOpen, setSidebarOpen] = useState(false); // mobile/tablet drawer
@@ -1905,6 +1987,10 @@ function App() {
               <span className="sidebar-user-role">${settings.restaurantName || 'Restaurant'}</span>
             </div>
           </div>
+          <button className="nav-item auth-logout" onClick=${() => signOut(auth)}>
+            <span className="nav-icon"><${Icon} icon=${LogOut} size=${18} /></span>
+            <span className="nav-label">Déconnexion</span>
+          </button>
           <p className="sidebar-copy">© ${settings.restaurantName || 'RestoPilot'}</p>
         </div>
       </aside>
@@ -1948,6 +2034,10 @@ function App() {
               <span className="sidebar-user-role">${settings.restaurantName || 'Restaurant'}</span>
             </div>
           </div>
+          <button className="nav-item auth-logout" onClick=${() => signOut(auth)}>
+            <span className="nav-icon"><${Icon} icon=${LogOut} size=${18} /></span>
+            <span className="nav-label">Déconnexion</span>
+          </button>
           <p className="sidebar-copy">© ${settings.restaurantName || 'RestoPilot'}</p>
         </div>
       </aside>
@@ -5184,5 +5274,5 @@ const menuParams = getMenuParams();
 if (menuParams.menu) {
   root.render(html`<${ClientMenuPage} tableName=${menuParams.table} />`);
 } else {
-  root.render(html`<${App} />`);
+  root.render(html`<${FirebaseAdminGate} />`);
 }

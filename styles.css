@@ -4296,3 +4296,41 @@ img, video, canvas { max-width: 100%; height: auto; }
 .compact-mode .settings-pref-row { padding: 10px 0; }
 .compact-mode .notif-sound-row { min-height: 50px; padding: 7px 10px; }
 .compact-mode .settings-card-body { padding-bottom: 14px; }
+
+/* ---------- Firebase admin sign-in ---------- */
+.auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at top left, #e3f1e9 0, #f4f7f6 42%, #edf2ef 100%);
+}
+.auth-card {
+  width: min(100%, 440px);
+  padding: 34px;
+  border: 1px solid #e3e9e5;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 22px 70px rgba(26, 55, 43, .12);
+}
+.auth-brand { display: flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 750; color: #243a31; }
+.auth-brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; background: #1f6f54; color: #fff; font-size: 22px; font-weight: 800; }
+.auth-eyebrow { margin: 30px 0 8px; color: #52806b; font-size: 11px; font-weight: 750; letter-spacing: .12em; }
+.auth-card h1 { margin: 0; color: #1d2b25; font-size: 25px; line-height: 1.25; }
+.auth-description { margin: 10px 0 24px; color: #6b7771; font-size: 14px; line-height: 1.55; }
+.auth-form { display: grid; gap: 10px; }
+.auth-form label { margin-top: 5px; color: #35443d; font-size: 13px; font-weight: 650; }
+.auth-form input { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid #d7e0da; border-radius: 10px; color: #25352d; background: #fff; font: inherit; outline: none; }
+.auth-form input:focus { border-color: #1f6f54; box-shadow: 0 0 0 3px rgba(31, 111, 84, .12); }
+.auth-submit { min-height: 48px; margin-top: 12px; border: 0; border-radius: 11px; background: #1f6f54; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.auth-submit:hover { background: #185b44; }
+.auth-submit:disabled { opacity: .65; cursor: wait; }
+.auth-error { margin: 2px 0 0; color: #b42318; font-size: 13px; }
+.auth-footnote { margin: 22px 0 0; color: #7b8781; font-size: 12px; text-align: center; }
+.auth-loading { color: #58675f; font-size: 14px; }
+.auth-logout { width: 100%; border: 0; color: #68756e; background: transparent; text-align: left; }
+.auth-logout:hover { color: #9e3c35; background: rgba(158, 60, 53, .07); }
+@media (max-width: 520px) {
+  .auth-screen { padding: 16px; }
+  .auth-card { padding: 26px 22px; border-radius: 18px; }
+}
