@@ -9,6 +9,8 @@ import {
 } from 'firebase/firestore';
 
 const COLLECTION_PATH = ['restaurants', 'restopilot', 'localData'];
+const PUBLIC_MENU_PATH = ['restaurants', 'restopilot', 'public', 'menu'];
+const MENU_KEYS = new Set(['restopilot_products_v1', 'restopilot_menu_categories_v1', 'restopilot_settings_v1']);
 const SYNC_KEYS = new Set([
   'restopilot_products_v1',
   'restopilot_menu_categories_v1',
@@ -32,6 +34,38 @@ let applyingRemote = false;
 let pendingWrites = new Map();
 let originalSetItem = null;
 let originalRemoveItem = null;
+let menuPublishTimer = null;
+
+function parseLocalJson(key, fallback) {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(key) || 'null');
+    return value == null ? fallback : value;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function schedulePublicMenuWrite() {
+  if (!attachedDb || !attachedUser || applyingRemote) return;
+  clearTimeout(menuPublishTimer);
+  menuPublishTimer = setTimeout(async () => {
+    const products = parseLocalJson('restopilot_products_v1', null);
+    const categories = parseLocalJson('restopilot_menu_categories_v1', []);
+    const settings = parseLocalJson('restopilot_settings_v1', {});
+    if (!Array.isArray(products)) return;
+    try {
+      await setDoc(doc(attachedDb, ...PUBLIC_MENU_PATH), {
+        products,
+        categories: Array.isArray(categories) ? categories : [],
+        settings: settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {},
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.warn('[RestoPilot] Échec de publication du menu QR.', error);
+      window.dispatchEvent(new CustomEvent('restopilot:sync-error'));
+    }
+  }, 300);
+}
 
 function fireStorageEvent(key, oldValue, newValue) {
   try {
@@ -79,6 +113,7 @@ function installStorageBridge() {
   Storage.prototype.setItem = function (key, value) {
     originalSetItem.call(this, key, value);
     if (this === window.localStorage && SYNC_KEYS.has(key)) scheduleWrite(key, String(value));
+    if (this === window.localStorage && MENU_KEYS.has(key)) schedulePublicMenuWrite();
   };
   Storage.prototype.removeItem = function (key) {
     originalRemoveItem.call(this, key);
@@ -94,6 +129,8 @@ function uninstallStorageBridge() {
   originalRemoveItem = null;
   pendingWrites.forEach(({ timer }) => clearTimeout(timer));
   pendingWrites.clear();
+  clearTimeout(menuPublishTimer);
+  menuPublishTimer = null;
 }
 
 export async function startFirestoreSync(db, user) {
@@ -124,6 +161,7 @@ export async function startFirestoreSync(db, user) {
   }
 
   installStorageBridge();
+  schedulePublicMenuWrite();
   stopListening = onSnapshot(collectionRef, (nextSnapshot) => {
     nextSnapshot.docChanges().forEach((change) => {
       const key = change.doc.id;

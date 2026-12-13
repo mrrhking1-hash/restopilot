@@ -6,7 +6,7 @@ Application de gestion pour restaurant : caisse, commandes, tables, menu QR, sto
 
 **Lien public :** [https://mrrhking1-hash.github.io/restopilot/](https://mrrhking1-hash.github.io/restopilot/)
 
-L’application s’ouvre avec l’identifiant administrateur `admin`. Les données de gestion se synchronisent avec Firebase Firestore. Les copies locales restent disponibles dans le navigateur en cas de coupure réseau.
+L’application s’ouvre avec l’identifiant administrateur `admin`. Les données de gestion se synchronisent avec Firebase Firestore. Le menu QR publié et les commandes envoyées depuis le téléphone passent aussi par Firestore pour arriver à la borne. Les copies locales restent disponibles dans le navigateur en cas de coupure réseau.
 
 ## Démarrage local
 

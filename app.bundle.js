@@ -15101,6 +15101,9 @@
   };
   TwitterAuthProvider.TWITTER_SIGN_IN_METHOD = "twitter.com";
   TwitterAuthProvider.PROVIDER_ID = "twitter.com";
+  async function signUp(auth2, request) {
+    return _performSignInRequest(auth2, "POST", "/v1/accounts:signUp", _addTidIfNecessary(auth2, request));
+  }
   var UserCredentialImpl = class _UserCredentialImpl {
     constructor(params) {
       this.user = params.user;
@@ -15142,6 +15145,27 @@
       return "phone";
     }
     return null;
+  }
+  async function signInAnonymously(auth2) {
+    if (_isFirebaseServerApp(auth2.app)) {
+      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth2));
+    }
+    const authInternal = _castAuth(auth2);
+    await authInternal._initializationPromise;
+    if (authInternal.currentUser?.isAnonymous) {
+      return new UserCredentialImpl({
+        user: authInternal.currentUser,
+        providerId: null,
+        operationType: "signIn"
+        /* OperationType.SIGN_IN */
+      });
+    }
+    const response = await signUp(authInternal, {
+      returnSecureToken: true
+    });
+    const userCredential = await UserCredentialImpl._fromIdTokenResponse(authInternal, "signIn", response, true);
+    await authInternal._updateCurrentUser(userCredential.user);
+    return userCredential;
   }
   var MultiFactorError = class _MultiFactorError extends FirebaseError {
     constructor(auth2, error, operationType, user) {
@@ -18086,11 +18110,6 @@
     "Browser"
     /* ClientPlatform.BROWSER */
   );
-
-  // node_modules/firebase/app/dist/esm/index.esm.js
-  var name3 = "firebase";
-  var version3 = "13.5.0";
-  registerVersion(name3, version3, "app");
 
   // node_modules/@firebase/webchannel-wrapper/dist/bloom-blob/esm/bloom_blob_es2018.js
   var commonjsGlobal = typeof globalThis !== "undefined" ? globalThis : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : {};
@@ -42972,6 +42991,11 @@ This typically indicates that your device does not have a healthy Internet conne
     registerVersion(Ct, vt, "esm2020");
   }();
 
+  // node_modules/firebase/app/dist/esm/index.esm.js
+  var name3 = "firebase";
+  var version3 = "13.5.0";
+  registerVersion(name3, version3, "app");
+
   // firebase-client.js
   var firebaseConfig = {
     apiKey: "AIzaSyAaYYhXcEn9nO4-3dJu3kf6MWCAraE8h5Q",
@@ -42989,6 +43013,8 @@ This typically indicates that your device does not have a healthy Internet conne
 
   // firestore-sync.js
   var COLLECTION_PATH = ["restaurants", "restopilot", "localData"];
+  var PUBLIC_MENU_PATH = ["restaurants", "restopilot", "public", "menu"];
+  var MENU_KEYS = /* @__PURE__ */ new Set(["restopilot_products_v1", "restopilot_menu_categories_v1", "restopilot_settings_v1"]);
   var SYNC_KEYS = /* @__PURE__ */ new Set([
     "restopilot_products_v1",
     "restopilot_menu_categories_v1",
@@ -43011,6 +43037,36 @@ This typically indicates that your device does not have a healthy Internet conne
   var pendingWrites = /* @__PURE__ */ new Map();
   var originalSetItem = null;
   var originalRemoveItem = null;
+  var menuPublishTimer = null;
+  function parseLocalJson(key, fallback) {
+    try {
+      const value = JSON.parse(window.localStorage.getItem(key) || "null");
+      return value == null ? fallback : value;
+    } catch (_2) {
+      return fallback;
+    }
+  }
+  function schedulePublicMenuWrite() {
+    if (!attachedDb || !attachedUser || applyingRemote) return;
+    clearTimeout(menuPublishTimer);
+    menuPublishTimer = setTimeout(async () => {
+      const products = parseLocalJson("restopilot_products_v1", null);
+      const categories = parseLocalJson("restopilot_menu_categories_v1", []);
+      const settings = parseLocalJson("restopilot_settings_v1", {});
+      if (!Array.isArray(products)) return;
+      try {
+        await setDoc(Ye(attachedDb, ...PUBLIC_MENU_PATH), {
+          products,
+          categories: Array.isArray(categories) ? categories : [],
+          settings: settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {},
+          updatedAt: serverTimestamp()
+        });
+      } catch (error) {
+        console.warn("[RestoPilot] \xC9chec de publication du menu QR.", error);
+        window.dispatchEvent(new CustomEvent("restopilot:sync-error"));
+      }
+    }, 300);
+  }
   function fireStorageEvent(key, oldValue, newValue) {
     try {
       window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue, storageArea: window.localStorage }));
@@ -43054,6 +43110,7 @@ This typically indicates that your device does not have a healthy Internet conne
     Storage.prototype.setItem = function(key, value) {
       originalSetItem.call(this, key, value);
       if (this === window.localStorage && SYNC_KEYS.has(key)) scheduleWrite(key, String(value));
+      if (this === window.localStorage && MENU_KEYS.has(key)) schedulePublicMenuWrite();
     };
     Storage.prototype.removeItem = function(key) {
       originalRemoveItem.call(this, key);
@@ -43068,6 +43125,8 @@ This typically indicates that your device does not have a healthy Internet conne
     originalRemoveItem = null;
     pendingWrites.forEach(({ timer }) => clearTimeout(timer));
     pendingWrites.clear();
+    clearTimeout(menuPublishTimer);
+    menuPublishTimer = null;
   }
   async function startFirestoreSync(db2, user) {
     stopFirestoreSync();
@@ -43094,6 +43153,7 @@ This typically indicates that your device does not have a healthy Internet conne
       }
     }
     installStorageBridge();
+    schedulePublicMenuWrite();
     stopListening = onSnapshot(collectionRef, (nextSnapshot) => {
       nextSnapshot.docChanges().forEach((change) => {
         const key = change.doc.id;
@@ -43701,10 +43761,10 @@ This typically indicates that your device does not have a healthy Internet conne
     const slug = String(label || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
     return "menu_" + (slug || "categorie");
   }
-  function loadMenuCategories(products = loadProducts()) {
+  function loadMenuCategories(products = loadProducts(), remoteCategories = null) {
     let saved = [];
     try {
-      const parsed = JSON.parse(localStorage.getItem(MENU_CATEGORIES_KEY) || "[]");
+      const parsed = Array.isArray(remoteCategories) ? remoteCategories : JSON.parse(localStorage.getItem(MENU_CATEGORIES_KEY) || "[]");
       if (Array.isArray(parsed)) saved = parsed.filter((item) => item && item.id && item.label);
     } catch (e2) {
       reportAppError("Chargement des cat\xE9gories menu impossible, fallback sur les cat\xE9gories par d\xE9faut.", e2);
@@ -45133,7 +45193,10 @@ ${xrefOffset}
       try {
         await startFirestoreSync(db, currentUser);
         PRODUCTS = loadProducts();
+        saveProducts(PRODUCTS);
         TABLES = loadTables();
+        saveTables(TABLES);
+        saveSettings(loadSettings());
       } catch (error) {
         reportAppError("Synchronisation Firebase indisponible, utilisation des donn\xE9es locales.", error);
       }
@@ -45227,18 +45290,19 @@ ${xrefOffset}
     }, [orderAlert]);
     (0, import_react3.useEffect)(() => {
       if (!preferences.sync) return;
-      const onIncoming = (order) => {
+      const onIncoming = (order, announce = true) => {
         if (!order || !order.id) return;
         const version4 = order.updatedAt || order.createdAt || "";
         const previousVersion = seenOrderVersionsRef.current.get(order.id);
         if (previousVersion === version4) return;
         const isClientEdit = previousVersion !== void 0 && order.note === "Commande modifi\xE9e par le client";
         seenOrderVersionsRef.current.set(order.id, version4);
+        saveQrOrder(order);
         setOrders((prev) => {
           const next = prev.some((existing) => existing.id === order.id) ? prev.map((existing) => existing.id === order.id ? { ...existing, ...order, status: existing.status !== "new" && order.status === "new" ? existing.status : order.status } : existing) : [order, ...prev];
           return mergeQrOrders(next).slice(0, ORDER_HISTORY_LIMIT);
         });
-        {
+        if (announce) {
           const detail = order.table + " \xB7 " + order.items + " article" + (order.items > 1 ? "s" : "") + " \xB7 " + formatEur(order.total);
           const title = (isClientEdit ? "Commande QR modifi\xE9e " : "Nouvelle commande QR ") + order.id;
           setNotifications((prev) => [{
@@ -45316,10 +45380,23 @@ ${xrefOffset}
         if (e2.key === STOCK_KEY || e2.key === SETTINGS_KEY) setRefreshKey((k) => k + 1);
       };
       window.addEventListener("storage", onStorage);
+      let initialQrSnapshot = true;
+      const stopQrInbox = onSnapshot(collection(db, "restaurants", "restopilot", "qrInbox"), (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "removed") return;
+          const order = change.doc.data();
+          if (order && order.status === "new") onIncoming(order, !initialQrSnapshot);
+        });
+        initialQrSnapshot = false;
+      }, (error) => {
+        console.warn("[RestoPilot] R\xE9ception Firestore des commandes QR impossible.", error);
+        window.dispatchEvent(new CustomEvent("restopilot:sync-error"));
+      });
       setOrders((prev) => mergeQrOrders(prev));
       return () => {
         if (bc) bc.close();
         window.removeEventListener("storage", onStorage);
+        stopQrInbox();
       };
     }, [preferences.sync, preferences.notifyOrders]);
     const unreadCount = notifications.filter((n2) => !n2.read).length;
@@ -47279,9 +47356,12 @@ ${xrefOffset}
     const [cartOpen, setCartOpen] = (0, import_react3.useState)(false);
     const [sent, setSent] = (0, import_react3.useState)(false);
     const [sentName, setSentName] = (0, import_react3.useState)("");
+    const [submittingOrder, setSubmittingOrder] = (0, import_react3.useState)(false);
+    const [orderError, setOrderError] = (0, import_react3.useState)("");
     const [customer, setCustomer] = (0, import_react3.useState)(() => loadCustomer());
     const [menuProducts, setMenuProducts] = (0, import_react3.useState)(() => loadProducts());
-    const menuCategories = loadMenuCategories(menuProducts);
+    const [remoteMenuCategories, setRemoteMenuCategories] = (0, import_react3.useState)(null);
+    const menuCategories = loadMenuCategories(menuProducts, remoteMenuCategories);
     const [askIdentity, setAskIdentity] = (0, import_react3.useState)(true);
     const [identityStep, setIdentityStep] = (0, import_react3.useState)("phone");
     const [nameInput, setNameInput] = (0, import_react3.useState)("");
@@ -47290,6 +47370,16 @@ ${xrefOffset}
     const activeOrderKey = "restopilot_active_qr_order_" + String(tableName || "table").toLowerCase().replace(/\s+/g, "_");
     const [activeOrderId, setActiveOrderId] = (0, import_react3.useState)("");
     const [settings, setSettings] = (0, import_react3.useState)(() => loadSettings());
+    (0, import_react3.useEffect)(() => {
+      const menuRef = Ye(db, "restaurants", "restopilot", "public", "menu");
+      return onSnapshot(menuRef, (snapshot) => {
+        if (!snapshot.exists()) return;
+        const menu = snapshot.data();
+        if (Array.isArray(menu.products)) setMenuProducts(menu.products);
+        if (Array.isArray(menu.categories)) setRemoteMenuCategories(menu.categories);
+        if (menu.settings && typeof menu.settings === "object") setSettings((current) => ({ ...current, ...menu.settings }));
+      }, (error) => console.warn("[RestoPilot] Le menu publi\xE9 est indisponible.", error));
+    }, []);
     (0, import_react3.useEffect)(() => {
       localStorage.removeItem(activeOrderKey);
     }, []);
@@ -47392,15 +47482,17 @@ ${xrefOffset}
       setAskIdentity(false);
       setIdentityStep("phone");
     };
-    const submitOrder = () => {
+    const submitOrder = async () => {
       if (cart.length === 0) return;
       if (!customer || !customer.name || !customer.phone) {
         setAskIdentity(true);
         return;
       }
+      setSubmittingOrder(true);
+      setOrderError("");
       const now = /* @__PURE__ */ new Date();
       const isEdit = !!activeOrderId;
-      const orderId = activeOrderId || createOrderNumber(now);
+      const orderId = activeOrderId || `${createOrderNumber(now)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
       const previousOrder = isEdit ? loadQrOrders().find((o) => o.id === activeOrderId) : null;
       const previousStatus = previousOrder?.status;
       const preservedStatus = previousStatus && previousStatus !== "paid" && previousStatus !== "cancelled" ? previousStatus : "new";
@@ -47424,6 +47516,20 @@ ${xrefOffset}
         customer: { name: customer.name, phone: customer.phone },
         pointsEarned: earned
       };
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        const remoteKey = "restopilot_qr_remote_" + orderId;
+        const knownRemoteId = localStorage.getItem(remoteKey);
+        const qrInbox = collection(db, "restaurants", "restopilot", "qrInbox");
+        const remoteRef = knownRemoteId ? Ye(db, "restaurants", "restopilot", "qrInbox", knownRemoteId) : Ye(qrInbox);
+        await setDoc(remoteRef, order);
+        localStorage.setItem(remoteKey, remoteRef.id);
+      } catch (error) {
+        console.warn("[RestoPilot] Envoi de la commande QR impossible.", error);
+        setOrderError("La commande n\u2019a pas \xE9t\xE9 transmise. V\xE9rifiez la connexion et r\xE9essayez.");
+        setSubmittingOrder(false);
+        return;
+      }
       setMenuProducts(applyInventoryDelta(order.lines, previousOrder?.lines || []));
       saveQrOrder(order);
       try {
@@ -47440,6 +47546,7 @@ ${xrefOffset}
       setSent(true);
       setCart([]);
       setCartOpen(false);
+      setSubmittingOrder(false);
     };
     return html`
     <div className=${"public-menu " + (sent ? "is-order-sent" : "")}>
@@ -47588,9 +47695,9 @@ ${xrefOffset}
               <span className="public-menu-cart-total">${formatEur(cartTotal)}</span>
             </button>
             ${cartOpen ? html`
-              <button className="btn btn-primary public-menu-validate-btn" onClick=${submitOrder} disabled=${cart.length === 0}>
+              <button className="btn btn-primary public-menu-validate-btn" onClick=${submitOrder} disabled=${cart.length === 0 || submittingOrder}>
                 <${Icon2} icon=${CircleCheck} size=${18} />
-                <span>${activeOrderId ? "Mettre \xE0 jour la commande" : "Valider la commande"}</span>
+                <span>${submittingOrder ? "Transmission\u2026" : activeOrderId ? "Mettre \xE0 jour la commande" : "Valider la commande"}</span>
               </button>
             ` : null}
           </div>
@@ -47610,6 +47717,7 @@ ${xrefOffset}
           </button>
         </div>
         <div className="sheet-body public-cart-body">
+          ${orderError ? html`<p className="form-error" role="alert">${orderError}</p>` : null}
           ${cart.length === 0 ? html`
             <div className="cart-empty">
               <div className="empty-icon"><${Icon2} icon=${ShoppingCart} size=${28} /></div>
@@ -49892,42 +50000,6 @@ react-dom/cjs/react-dom.production.min.js:
 @firebase/auth/dist/esm/index-COyQkKJJ.js:
   (**
    * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/auth/dist/esm/index-COyQkKJJ.js:
-  (**
-   * @license
-   * Copyright 2020 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-@firebase/auth/dist/esm/index-COyQkKJJ.js:
-  (**
-   * @license
    * Copyright 2019 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
@@ -50521,24 +50593,6 @@ react-dom/cjs/react-dom.production.min.js:
   (**
    * @license
    * Copyright 2026 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-
-firebase/app/dist/esm/index.esm.js:
-  (**
-   * @license
-   * Copyright 2020 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.
@@ -52445,6 +52499,24 @@ re2js/build/index.js:
   (**
    * @license
    * Copyright 2023 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+firebase/app/dist/esm/index.esm.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.

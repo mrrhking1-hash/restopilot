@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createRoot } from 'react-dom/client';
 import htm from 'htm';
 import QRCode from 'qrcode';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { ADMIN_EMAIL, ADMIN_UID, auth, db } from './firebase-client.js';
 import { startFirestoreSync, stopFirestoreSync } from './firestore-sync.js';
 import {
@@ -98,10 +99,10 @@ function menuCategoryId(label) {
   return 'menu_' + (slug || 'categorie');
 }
 
-function loadMenuCategories(products = loadProducts()) {
+function loadMenuCategories(products = loadProducts(), remoteCategories = null) {
   let saved = [];
   try {
-    const parsed = JSON.parse(localStorage.getItem(MENU_CATEGORIES_KEY) || '[]');
+    const parsed = Array.isArray(remoteCategories) ? remoteCategories : JSON.parse(localStorage.getItem(MENU_CATEGORIES_KEY) || '[]');
     if (Array.isArray(parsed)) saved = parsed.filter(item => item && item.id && item.label);
   } catch (e) { reportAppError('Chargement des catégories menu impossible, fallback sur les catégories par défaut.', e); }
   const categories = [...CATEGORIES.filter(category => category.id !== 'all'), ...saved];
@@ -1546,7 +1547,10 @@ function FirebaseAdminGate() {
     try {
       await startFirestoreSync(db, currentUser);
       PRODUCTS = loadProducts();
+      saveProducts(PRODUCTS);
       TABLES = loadTables();
+      saveTables(TABLES);
+      saveSettings(loadSettings());
     } catch (error) {
       reportAppError('Synchronisation Firebase indisponible, utilisation des données locales.', error);
     }
@@ -1634,20 +1638,21 @@ function App() {
   // Receive QR menu orders in admin (same browser/device) in real time.
   useEffect(() => {
     if (!preferences.sync) return;
-    const onIncoming = (order) => {
+    const onIncoming = (order, announce = true) => {
       if (!order || !order.id) return;
       const version = order.updatedAt || order.createdAt || '';
       const previousVersion = seenOrderVersionsRef.current.get(order.id);
       if (previousVersion === version) return;
       const isClientEdit = previousVersion !== undefined && order.note === 'Commande modifiée par le client';
       seenOrderVersionsRef.current.set(order.id, version);
+      saveQrOrder(order);
       setOrders(prev => {
         const next = prev.some(existing => existing.id === order.id)
           ? prev.map(existing => existing.id === order.id ? { ...existing, ...order, status: existing.status !== 'new' && order.status === 'new' ? existing.status : order.status } : existing)
           : [order, ...prev];
         return mergeQrOrders(next).slice(0, ORDER_HISTORY_LIMIT);
       });
-      {
+      if (announce) {
         const detail = order.table + ' · ' + order.items + ' article' + (order.items > 1 ? 's' : '') + ' · ' + formatEur(order.total);
         const title = (isClientEdit ? 'Commande QR modifiée ' : 'Nouvelle commande QR ') + order.id;
         setNotifications(prev => [{
@@ -1713,12 +1718,26 @@ function App() {
     };
     window.addEventListener('storage', onStorage);
 
+    let initialQrSnapshot = true;
+    const stopQrInbox = onSnapshot(collection(db, 'restaurants', 'restopilot', 'qrInbox'), snapshot => {
+      snapshot.docChanges().forEach(change => {
+        if (change.type === 'removed') return;
+        const order = change.doc.data();
+        if (order && order.status === 'new') onIncoming(order, !initialQrSnapshot);
+      });
+      initialQrSnapshot = false;
+    }, error => {
+      console.warn('[RestoPilot] Réception Firestore des commandes QR impossible.', error);
+      window.dispatchEvent(new CustomEvent('restopilot:sync-error'));
+    });
+
     // Initial merge in case an order arrived before admin opened
     setOrders(prev => mergeQrOrders(prev));
 
     return () => {
       if (bc) bc.close();
       window.removeEventListener('storage', onStorage);
+      stopQrInbox();
     };
   }, [preferences.sync, preferences.notifyOrders]);
 
@@ -3661,10 +3680,13 @@ function ClientMenuPage({ tableName }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const [sentName, setSentName] = useState('');
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [orderError, setOrderError] = useState('');
 
   const [customer, setCustomer] = useState(() => loadCustomer());
   const [menuProducts, setMenuProducts] = useState(() => loadProducts());
-  const menuCategories = loadMenuCategories(menuProducts);
+  const [remoteMenuCategories, setRemoteMenuCategories] = useState(null);
+  const menuCategories = loadMenuCategories(menuProducts, remoteMenuCategories);
   const [askIdentity, setAskIdentity] = useState(true);
   const [identityStep, setIdentityStep] = useState('phone'); // phone -> name (only if new)
   const [nameInput, setNameInput] = useState('');
@@ -3674,6 +3696,17 @@ function ClientMenuPage({ tableName }) {
   const activeOrderKey = 'restopilot_active_qr_order_' + String(tableName || 'table').toLowerCase().replace(/\s+/g,'_');
   const [activeOrderId, setActiveOrderId] = useState('');
   const [settings, setSettings] = useState(() => loadSettings());
+
+  useEffect(() => {
+    const menuRef = doc(db, 'restaurants', 'restopilot', 'public', 'menu');
+    return onSnapshot(menuRef, snapshot => {
+      if (!snapshot.exists()) return;
+      const menu = snapshot.data();
+      if (Array.isArray(menu.products)) setMenuProducts(menu.products);
+      if (Array.isArray(menu.categories)) setRemoteMenuCategories(menu.categories);
+      if (menu.settings && typeof menu.settings === 'object') setSettings(current => ({ ...current, ...menu.settings }));
+    }, error => console.warn('[RestoPilot] Le menu publié est indisponible.', error));
+  }, []);
 
   // Each page load starts a clean menu session; the restaurant's recorded order is preserved.
   useEffect(() => {
@@ -3775,15 +3808,17 @@ function ClientMenuPage({ tableName }) {
     setIdentityStep('phone');
   };
 
-  const submitOrder = () => {
+  const submitOrder = async () => {
     if (cart.length === 0) return;
     if (!customer || !customer.name || !customer.phone) {
       setAskIdentity(true);
       return;
     }
+    setSubmittingOrder(true);
+    setOrderError('');
     const now = new Date();
     const isEdit = !!activeOrderId;
-    const orderId = activeOrderId || createOrderNumber(now);
+    const orderId = activeOrderId || `${createOrderNumber(now)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const previousOrder = isEdit ? loadQrOrders().find(o => o.id === activeOrderId) : null;
     const previousStatus = previousOrder?.status;
     const preservedStatus = previousStatus && previousStatus !== 'paid' && previousStatus !== 'cancelled' ? previousStatus : 'new';
@@ -3807,6 +3842,20 @@ function ClientMenuPage({ tableName }) {
       customer: { name: customer.name, phone: customer.phone },
       pointsEarned: earned
     };
+    try {
+      if (!auth.currentUser) await signInAnonymously(auth);
+      const remoteKey = 'restopilot_qr_remote_' + orderId;
+      const knownRemoteId = localStorage.getItem(remoteKey);
+      const qrInbox = collection(db, 'restaurants', 'restopilot', 'qrInbox');
+      const remoteRef = knownRemoteId ? doc(db, 'restaurants', 'restopilot', 'qrInbox', knownRemoteId) : doc(qrInbox);
+      await setDoc(remoteRef, order);
+      localStorage.setItem(remoteKey, remoteRef.id);
+    } catch (error) {
+      console.warn('[RestoPilot] Envoi de la commande QR impossible.', error);
+      setOrderError('La commande n’a pas été transmise. Vérifiez la connexion et réessayez.');
+      setSubmittingOrder(false);
+      return;
+    }
     setMenuProducts(applyInventoryDelta(order.lines, previousOrder?.lines || []));
     saveQrOrder(order);
     try {
@@ -3827,6 +3876,7 @@ function ClientMenuPage({ tableName }) {
     setSent(true);
     setCart([]);
     setCartOpen(false);
+    setSubmittingOrder(false);
   };
 
   return html`
@@ -3967,9 +4017,9 @@ function ClientMenuPage({ tableName }) {
               <span className="public-menu-cart-total">${formatEur(cartTotal)}</span>
             </button>
             ${cartOpen ? html`
-              <button className="btn btn-primary public-menu-validate-btn" onClick=${submitOrder} disabled=${cart.length === 0}>
+              <button className="btn btn-primary public-menu-validate-btn" onClick=${submitOrder} disabled=${cart.length === 0 || submittingOrder}>
                 <${Icon} icon=${CheckCircle2} size=${18} />
-                <span>${activeOrderId ? 'Mettre à jour la commande' : 'Valider la commande'}</span>
+                <span>${submittingOrder ? 'Transmission…' : activeOrderId ? 'Mettre à jour la commande' : 'Valider la commande'}</span>
               </button>
             ` : null}
           </div>
@@ -3989,6 +4039,7 @@ function ClientMenuPage({ tableName }) {
           </button>
         </div>
         <div className="sheet-body public-cart-body">
+          ${orderError ? html`<p className="form-error" role="alert">${orderError}</p>` : null}
           ${cart.length === 0 ? html`
             <div className="cart-empty">
               <div className="empty-icon"><${Icon} icon=${ShoppingCart} size=${28} /></div>
