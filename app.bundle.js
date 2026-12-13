@@ -45342,6 +45342,14 @@ ${xrefOffset}
         const previousVersion = seenOrderVersionsRef.current.get(order.id);
         if (previousVersion === version4) return;
         const isClientEdit = previousVersion !== void 0 && order.note === "Commande modifi\xE9e par le client";
+        const existingOrder = loadOrders().find((existing) => existing.id === order.id);
+        const incomingTime = new Date(order.updatedAt || order.createdAt || 0).getTime();
+        const existingTime = new Date(existingOrder?.updatedAt || existingOrder?.createdAt || 0).getTime();
+        const isFreshClientEdit = !!existingOrder && order.note === "Commande modifi\xE9e par le client" && incomingTime > existingTime;
+        if (Array.isArray(order.lines) && (!existingOrder || isFreshClientEdit)) {
+          PRODUCTS = applyInventoryDelta(order.lines, isFreshClientEdit ? existingOrder.lines || [] : []);
+          setCatalogVersion((value) => value + 1);
+        }
         seenOrderVersionsRef.current.set(order.id, version4);
         saveQrOrder(order);
         setOrders((prev) => {

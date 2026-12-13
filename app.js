@@ -1674,6 +1674,14 @@ function App() {
       const previousVersion = seenOrderVersionsRef.current.get(order.id);
       if (previousVersion === version) return;
       const isClientEdit = previousVersion !== undefined && order.note === 'Commande modifiée par le client';
+      const existingOrder = loadOrders().find(existing => existing.id === order.id);
+      const incomingTime = new Date(order.updatedAt || order.createdAt || 0).getTime();
+      const existingTime = new Date(existingOrder?.updatedAt || existingOrder?.createdAt || 0).getTime();
+      const isFreshClientEdit = !!existingOrder && order.note === 'Commande modifiée par le client' && incomingTime > existingTime;
+      if (Array.isArray(order.lines) && (!existingOrder || isFreshClientEdit)) {
+        PRODUCTS = applyInventoryDelta(order.lines, isFreshClientEdit ? (existingOrder.lines || []) : []);
+        setCatalogVersion(value => value + 1);
+      }
       seenOrderVersionsRef.current.set(order.id, version);
       saveQrOrder(order);
       setOrders(prev => {
