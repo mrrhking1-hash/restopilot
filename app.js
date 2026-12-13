@@ -3926,7 +3926,7 @@ function ClientMenuPage({ tableName }) {
 
         ${sent ? html`
           <div className="public-menu-success">
-            <div className="public-menu-success-icon"><${Icon} icon=${CheckCircle2} size=${28} /></div>
+            <div className="public-menu-success-icon"><${Icon} icon=${Check} size=${288} stroke=${1.4} /></div>
             <p className="public-menu-success-eyebrow">Commande confirmée</p>
             <h2 className="public-menu-success-title">Merci <span className="public-menu-client-name">${sentName || 'cher client'}</span> !</h2>
             <p className="public-menu-success-text">Votre commande a bien été transmise au comptoir.</p>
