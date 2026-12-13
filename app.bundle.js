@@ -44364,11 +44364,13 @@ This typically indicates that your device does not have a healthy Internet conne
       return number.toFixed(2).replace(".", ",") + " EUR";
     };
     const items = Array.isArray(order.lines) && order.lines.length ? order.lines.map((line) => ({ name: line.name || "Article", qty: Math.max(1, Number(line.qty) || 1), price: amount(line.price) })) : [{ name: "Articles", qty: Math.max(1, Number(order.items) || 1), price: amount(order.total) / Math.max(1, Number(order.items) || 1) }];
-    const total = amount(order.total) || items.reduce((sum, line) => sum + line.qty * line.price, 0);
+    const total = order.total !== void 0 && order.total !== null && Number.isFinite(Number(order.total)) ? amount(order.total) : items.reduce((sum, line) => sum + line.qty * line.price, 0);
+    const bonusUsed = amount(order.bonusUsed);
+    const grossTotal = order.subtotalBeforeBonus !== void 0 ? amount(order.subtotalBeforeBonus) : total + bonusUsed;
     const storedVatRate = Number(order.vatRate);
     const vatRate = Number.isFinite(storedVatRate) ? Math.min(100, Math.max(0, storedVatRate)) : getVatRate();
-    const subtotal = total / (1 + vatRate / 100);
-    const vat = total - subtotal;
+    const subtotal = grossTotal / (1 + vatRate / 100);
+    const vat = grossTotal - subtotal;
     const bonusPoints = pointsForOrder(order);
     const date = new Date(order.paidAt || order.createdAt || Date.now());
     const rows = [];
@@ -44416,11 +44418,16 @@ This typically indicates that your device does not have a healthy Internet conne
     separator();
     pair("Sous-total HT", money(subtotal));
     pair("TVA (" + vatRate + "%)", money(vat));
-    pair("TOTAL TTC", money(total), 10, true);
+    if (bonusUsed > 0) {
+      pair("TOTAL TTC", money(grossTotal));
+      pair("Bonus utilis\xE9 :", "-" + money(bonusUsed) + " (" + pointsRedeemedForOrder(order) + " pts)", 8, true);
+      pair("NET \xC0 PAYER", money(total), 10, true);
+    } else {
+      pair("TOTAL TTC", money(total), 10, true);
+    }
     if (bonusPoints > 0) {
       separator();
-      pair("Bonus fidelite", bonusPoints + " point" + (bonusPoints > 1 ? "s" : ""), 8, true);
-      pair("Valeur du bonus", formatMoney(moneyFromPoints(bonusPoints), "USD"), 8, true);
+      pair("Points fidelite acquis", bonusPoints + " point" + (bonusPoints > 1 ? "s" : ""), 8, true);
     }
     separator();
     left("Paiement: " + (order.paymentMethod || "A preciser"));
@@ -44540,10 +44547,12 @@ ${xrefOffset}
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
     const lines = Array.isArray(order.lines) ? order.lines : [];
     const total = Math.max(0, Number(order.total) || 0);
+    const bonusUsed = Math.max(0, Number(order.bonusUsed) || 0);
+    const grossTotal = order.subtotalBeforeBonus !== void 0 ? Math.max(0, Number(order.subtotalBeforeBonus) || 0) : total + bonusUsed;
     const rawVatRate = Number(order.vatRate);
     const vatRate = Number.isFinite(rawVatRate) ? Math.min(100, Math.max(0, rawVatRate)) : getVatRate();
-    const subtotal = total / (1 + vatRate / 100);
-    const vat = total - subtotal;
+    const subtotal = grossTotal / (1 + vatRate / 100);
+    const vat = grossTotal - subtotal;
     const date = new Date(order.paidAt || order.createdAt || Date.now());
     const rows = lines.map((line) => {
       const qty = Math.max(1, Number(line.qty) || 1);
@@ -44560,7 +44569,8 @@ ${xrefOffset}
       return;
     }
     doc.open();
-    doc.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${escapeHtml(documentTitle)} ${escapeHtml(order.id || "")}</title><style>@page{size:80mm auto;margin:4mm}*{box-sizing:border-box}body{width:72mm;margin:0 auto;color:#111;font:12px/1.4 Arial,sans-serif}header{text-align:center;padding-bottom:10px;border-bottom:1px dashed #777}h1{font-size:18px;margin:0 0 4px}p{margin:3px 0}h2{text-align:center;font-size:14px;margin:12px 0 8px}table{width:100%;border-collapse:collapse;margin:10px 0}td{padding:4px 0;vertical-align:top}td:last-child{text-align:right;white-space:nowrap;padding-left:6px}.rule{border-top:1px dashed #777;margin:8px 0}.pair{display:flex;justify-content:space-between;gap:8px;margin:4px 0}.grand{font-size:16px;font-weight:700;margin-top:8px}footer{text-align:center;border-top:1px dashed #777;margin-top:10px;padding-top:9px}</style></head><body><header><h1>${escapeHtml(settings.restaurantName || "Restaurant")}</h1>${settings.address ? `<p>${escapeHtml(settings.address)}</p>` : ""}${settings.phone ? `<p>${escapeHtml(settings.phone)}</p>` : ""}</header><h2>${escapeHtml(documentTitle)}</h2><p>Commande : ${escapeHtml(order.id || "\u2014")}</p><p>${escapeHtml(date.toLocaleDateString("fr-FR"))} \xB7 ${escapeHtml(order.time || date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))}</p>${order.table ? `<p>Service : ${escapeHtml(order.table)}</p>` : ""}<div class="rule"></div><table>${rows}</table><div class="rule"></div><div class="pair"><span>Sous-total HT</span><span>${money(subtotal)}</span></div><div class="pair"><span>TVA (${vatRate} %)</span><span>${money(vat)}</span></div><div class="pair grand"><span>TOTAL TTC</span><span>${money(total)}</span></div><div class="rule"></div><p>Paiement : ${escapeHtml(order.paymentMethod || "Esp\xE8ces")}</p>${documentTitle === "FACTURE" ? `<p>Statut : ${escapeHtml(order.status === "paid" ? "Pay\xE9e" : "Non encaiss\xE9e")}</p>` : ""}<footer>Merci de votre visite</footer></body></html>`);
+    const totals = `<div class="pair"><span>Sous-total HT</span><span>${money(subtotal)}</span></div><div class="pair"><span>TVA (${vatRate} %)</span><span>${money(vat)}</span></div>${bonusUsed > 0 ? `<div class="pair"><span>TOTAL TTC</span><span>${money(grossTotal)}</span></div><div class="pair"><span>Bonus utilis\xE9 :</span><span>\u2212${money(bonusUsed)} (${pointsRedeemedForOrder(order)} pts)</span></div>` : ""}<div class="pair grand"><span>${bonusUsed > 0 ? "NET \xC0 PAYER" : "TOTAL TTC"}</span><span>${money(total)}</span></div>`;
+    doc.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${escapeHtml(documentTitle)} ${escapeHtml(order.id || "")}</title><style>@page{size:80mm auto;margin:4mm}*{box-sizing:border-box}body{width:72mm;margin:0 auto;color:#111;font:12px/1.4 Arial,sans-serif}header{text-align:center;padding-bottom:10px;border-bottom:1px dashed #777}h1{font-size:18px;margin:0 0 4px}p{margin:3px 0}h2{text-align:center;font-size:14px;margin:12px 0 8px}table{width:100%;border-collapse:collapse;margin:10px 0}td{padding:4px 0;vertical-align:top}td:last-child{text-align:right;white-space:nowrap;padding-left:6px}.rule{border-top:1px dashed #777;margin:8px 0}.pair{display:flex;justify-content:space-between;gap:8px;margin:4px 0}.grand{font-size:16px;font-weight:700;margin-top:8px}footer{text-align:center;border-top:1px dashed #777;margin-top:10px;padding-top:9px}</style></head><body><header><h1>${escapeHtml(settings.restaurantName || "Restaurant")}</h1>${settings.address ? `<p>${escapeHtml(settings.address)}</p>` : ""}${settings.phone ? `<p>${escapeHtml(settings.phone)}</p>` : ""}</header><h2>${escapeHtml(documentTitle)}</h2><p>Commande : ${escapeHtml(order.id || "\u2014")}</p><p>${escapeHtml(date.toLocaleDateString("fr-FR"))} \xB7 ${escapeHtml(order.time || date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))}</p>${order.table ? `<p>Service : ${escapeHtml(order.table)}</p>` : ""}<div class="rule"></div><table>${rows}</table><div class="rule"></div>${totals}<div class="rule"></div><p>Paiement : ${escapeHtml(order.paymentMethod || "Esp\xE8ces")}</p>${documentTitle === "FACTURE" ? `<p>Statut : ${escapeHtml(order.status === "paid" ? "Pay\xE9e" : "Non encaiss\xE9e")}</p>` : ""}<footer>Merci de votre visite</footer></body></html>`);
     doc.close();
     const cleanup = () => window.setTimeout(() => iframe.remove(), 500);
     iframe.contentWindow.addEventListener("afterprint", cleanup, { once: true });
@@ -44604,6 +44614,21 @@ ${xrefOffset}
   function moneyFromPoints(points) {
     return Math.max(0, Number(points) || 0);
   }
+  function pointsRedeemedForOrder(order) {
+    if (!order || order.pointsRedemptionRefunded) return 0;
+    return Math.max(0, Math.floor(Number(order.pointsRedeemed) || 0));
+  }
+  function customerPointsBalance(phone, excludingOrderId = "") {
+    if (!phone) return 0;
+    const customer = findCustomerByPhone(phone);
+    const relatedOrders = loadOrders().filter((order) => phonesMatch(order?.customer?.phone, phone));
+    const redeemed = relatedOrders.reduce((sum, order) => sum + pointsRedeemedForOrder(order), 0);
+    const earned = relatedOrders.reduce((sum, order) => sum + pointsForOrder(order), 0);
+    const savedBalance = Math.max(0, Number(customer?.points) || 0);
+    const balance = Math.max(0, Math.max(savedBalance + redeemed, earned) - redeemed);
+    const excludedOrder = excludingOrderId && relatedOrders.find((order) => order.id === excludingOrderId && order.status !== "paid");
+    return Math.max(0, balance - (excludedOrder ? pointsForOrder(excludedOrder) : 0));
+  }
   function getCustomerStats() {
     const customers = loadCustomers();
     const orders = loadOrders();
@@ -44629,7 +44654,8 @@ ${xrefOffset}
       const custOrders = orders.filter((o) => phonesMatch(o?.customer?.phone, c.phone) && o.status !== "cancelled");
       const spent = custOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
       const earnedFromOrders = custOrders.reduce((s, o) => s + pointsForOrder(o), 0);
-      const reconciledPoints = Math.max(Number(c.points) || 0, earnedFromOrders);
+      const redeemedFromOrders = orders.filter((o) => phonesMatch(o?.customer?.phone, c.phone)).reduce((s, o) => s + pointsRedeemedForOrder(o), 0);
+      const reconciledPoints = Math.max(0, Math.max((Number(c.points) || 0) + redeemedFromOrders, earnedFromOrders) - redeemedFromOrders);
       const normalizedPhone = normalizePhone(c.phone) || c.phone;
       if (reconciledPoints !== (Number(c.points) || 0) || normalizedPhone !== c.phone) {
         c = { ...c, phone: normalizedPhone, points: reconciledPoints, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
@@ -45469,13 +45495,21 @@ ${xrefOffset}
       const saleType = details.saleType || "table";
       const table = saleType === "table" ? details.table || "Table" : "Comptoir";
       const channel = "Comptoir";
-      const earnedPoints = pointsForAmount(cartTotal);
-      const customer = saleType === "client" && details.phone ? upsertCustomer({ phone: details.phone, name: details.name || "", addPoints: earnedPoints, incrementVisit: true }) || { phone: normalizePhone(details.phone), name: (details.name || "").trim(), points: earnedPoints } : details.customerName || details.phone ? { name: String(details.customerName || details.name || "").trim(), phone: normalizePhone(details.phone || "") } : null;
+      const requestedPoints = paid && saleType === "client" ? Math.max(0, Math.floor(Number(details.pointsRedeemed) || 0)) : 0;
+      const pointsRedeemed = details.phone ? Math.min(requestedPoints, customerPointsBalance(details.phone), Math.floor(cartTotal)) : 0;
+      const bonusUsed = moneyFromPoints(pointsRedeemed);
+      const amountDue = Math.max(0, cartTotal - bonusUsed);
+      const earnedPoints = paid && saleType === "client" ? pointsForAmount(amountDue) : 0;
+      const customer = saleType === "client" && details.phone ? upsertCustomer({ phone: details.phone, name: details.name || "", addPoints: earnedPoints, incrementVisit: paid }) || { phone: normalizePhone(details.phone), name: (details.name || "").trim(), points: earnedPoints } : details.customerName || details.phone ? { name: String(details.customerName || details.name || "").trim(), phone: normalizePhone(details.phone || "") } : null;
+      if (paid && pointsRedeemed > 0) adjustCustomerPoints(details.phone, details.name || customer?.name, -pointsRedeemed);
       const newOrder = {
         id: createOrderNumber(now),
         table,
         items: cartCount,
-        total: cartTotal,
+        total: amountDue,
+        subtotalBeforeBonus: cartTotal,
+        bonusUsed,
+        pointsRedeemed,
         status: details.paymentStatus || "new",
         paymentMethod: details.paymentMethod || "Esp\xE8ces",
         time: now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
@@ -45504,7 +45538,7 @@ ${xrefOffset}
           id: "K" + Date.now().toString().slice(-7),
           type: "in",
           label: "Encaissement " + newOrder.id + " (" + table + ")",
-          amount: cartTotal,
+          amount: amountDue,
           method,
           source: "comptoir",
           orderId: newOrder.id,
@@ -45545,7 +45579,7 @@ ${xrefOffset}
       }
       return { paid, order: newOrder };
     };
-    const updateOrderStatus = (id, status, paymentMethod = "Esp\xE8ces") => {
+    const updateOrderStatus = (id, status, paymentMethod = "Esp\xE8ces", paymentAdjustments = {}) => {
       if (status === "paid" && !getOpenCashSession()) {
         showToast("Ouvrez une session de caisse avant d\u2019encaisser.", "warning", { title: "Caisse ferm\xE9e" });
         return false;
@@ -45553,7 +45587,28 @@ ${xrefOffset}
       const order = orders.find((o) => o.id === id);
       if (!order) return false;
       const wasPaid = order.status === "paid";
-      const updated = { ...order, status, updatedAt: (/* @__PURE__ */ new Date()).toISOString(), ...status === "paid" ? { paidAt: order.paidAt || (/* @__PURE__ */ new Date()).toISOString(), paymentMethod } : {} };
+      let updated = { ...order, status, updatedAt: (/* @__PURE__ */ new Date()).toISOString(), ...status === "paid" ? { paidAt: order.paidAt || (/* @__PURE__ */ new Date()).toISOString(), paymentMethod } : {} };
+      if (status === "paid" && !wasPaid) {
+        const grossTotal = Math.max(0, Number(paymentAdjustments.subtotalBeforeBonus ?? order.subtotalBeforeBonus ?? order.total) || 0);
+        const requestedPoints = Math.max(0, Math.floor(Number(paymentAdjustments.pointsRedeemed) || 0));
+        const pointsRedeemed = order.customer?.phone ? Math.min(requestedPoints, customerPointsBalance(order.customer.phone, id), Math.floor(grossTotal)) : 0;
+        const bonusUsed = moneyFromPoints(pointsRedeemed);
+        const amountDue = Math.max(0, grossTotal - bonusUsed);
+        const earnedPoints = order.customer?.phone && order.saleType !== "table" ? pointsForAmount(amountDue) : 0;
+        updated = {
+          ...updated,
+          ...paymentAdjustments,
+          subtotalBeforeBonus: grossTotal,
+          total: amountDue,
+          bonusUsed,
+          pointsRedeemed,
+          pointsEarned: earnedPoints
+        };
+        if (order.customer?.phone) {
+          upsertCustomer({ phone: order.customer.phone, name: order.customer.name, addPoints: 0, incrementVisit: true });
+          adjustCustomerPoints(order.customer.phone, order.customer.name, earnedPoints - pointsForOrder(order) - pointsRedeemed);
+        }
+      }
       const next = orders.map((o) => o.id === id ? updated : o);
       setOrders(next);
       saveOrders(next);
@@ -45571,11 +45626,11 @@ ${xrefOffset}
         const currentCash = loadCashEntries();
         const existingIndex = currentCash.findIndex((e2) => e2.orderId === id);
         if (existingIndex >= 0) {
-          const cash = currentCash.map((entry, index) => index === existingIndex ? { ...entry, amount: Number(order.total) || 0, method: paymentMethod } : entry);
+          const cash = currentCash.map((entry, index) => index === existingIndex ? { ...entry, amount: Number(updated.total) || 0, method: paymentMethod } : entry);
           saveCashEntries(cash);
           setCashEntries(cash);
         } else if (!wasPaid) {
-          const entry = { id: "K" + Date.now().toString().slice(-7), type: "in", label: "Encaissement " + id + " (" + order.table + ")", amount: Number(order.total) || 0, method: paymentMethod, source: "commandes", orderId: id, sessionId: getOpenCashSession()?.id || null, time: (/* @__PURE__ */ new Date()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), date: (/* @__PURE__ */ new Date()).toISOString() };
+          const entry = { id: "K" + Date.now().toString().slice(-7), type: "in", label: "Encaissement " + id + " (" + order.table + ")", amount: Number(updated.total) || 0, method: paymentMethod, source: "commandes", orderId: id, sessionId: getOpenCashSession()?.id || null, time: (/* @__PURE__ */ new Date()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), date: (/* @__PURE__ */ new Date()).toISOString() };
           const cash = [entry, ...currentCash].slice(0, 300);
           saveCashEntries(cash);
           setCashEntries(cash);
@@ -46638,6 +46693,7 @@ ${xrefOffset}
     const [tableCustomerName, setTableCustomerName] = (0, import_react3.useState)("");
     const [nameNeeded, setNameNeeded] = (0, import_react3.useState)(false);
     const [knownCustomer, setKnownCustomer] = (0, import_react3.useState)(null);
+    const [redeemBonus, setRedeemBonus] = (0, import_react3.useState)(false);
     const [paymentMethod, setPaymentMethod] = (0, import_react3.useState)("Esp\xE8ces");
     const [encaisser, setEncaisser] = (0, import_react3.useState)(true);
     const [error, setError] = (0, import_react3.useState)("");
@@ -46651,6 +46707,11 @@ ${xrefOffset}
     const vatRate = getVatRate();
     const totalHT = cartTotal / (1 + vatRate / 100);
     const tva = totalTTC - totalHT;
+    const availablePoints = knownCustomer ? customerPointsBalance(knownCustomer.phone) : 0;
+    const redeemablePoints = Math.min(availablePoints, Math.floor(totalTTC));
+    const pointsToUse = encaisser && saleType === "client" && redeemBonus ? redeemablePoints : 0;
+    const bonusDiscount = moneyFromPoints(pointsToUse);
+    const amountDue = Math.max(0, totalTTC - bonusDiscount);
     const lookupPhone = (value) => {
       const p2 = value;
       setPhone(p2);
@@ -46658,9 +46719,10 @@ ${xrefOffset}
       if (norm.length < 6) {
         setKnownCustomer(null);
         setNameNeeded(false);
+        setRedeemBonus(false);
         return;
       }
-      const found = findCustomerByPhone(norm);
+      const found = findCustomerByPhone(norm) || getCustomerStats().find((customer) => phonesMatch(customer.phone, norm));
       if (found) {
         setKnownCustomer(found);
         setName(found.name || "");
@@ -46670,6 +46732,7 @@ ${xrefOffset}
         setKnownCustomer(null);
         setNameNeeded(true);
       }
+      setRedeemBonus(false);
     };
     const submit = () => {
       setError("");
@@ -46681,7 +46744,7 @@ ${xrefOffset}
           setError("Entrez le num\xE9ro du client.");
           return;
         }
-        const found = findCustomerByPhone(norm);
+        const found = findCustomerByPhone(norm) || (knownCustomer && phonesMatch(knownCustomer.phone, norm) ? knownCustomer : null) || getCustomerStats().find((customer) => phonesMatch(customer.phone, norm));
         if (!found && name4.trim().length < 2) {
           setError("Nouveau num\xE9ro : entrez le nom du client.");
           setNameNeeded(true);
@@ -46692,7 +46755,8 @@ ${xrefOffset}
           phone: norm,
           name: found && found.name ? found.name : name4.trim(),
           paymentMethod,
-          paymentStatus: encaisser ? "paid" : "new"
+          paymentStatus: encaisser ? "paid" : "new",
+          pointsRedeemed: pointsToUse
         });
       } else {
         result = placeOrder({
@@ -46709,6 +46773,7 @@ ${xrefOffset}
       setTableCustomerName("");
       setKnownCustomer(null);
       setNameNeeded(false);
+      setRedeemBonus(false);
     };
     if (paymentConfirmation) return html`
     <div className=${"cart cart-confirmation-only " + (embedded ? "cart-embedded" : "")}>
@@ -46767,7 +46832,10 @@ ${xrefOffset}
       <div className="cart-sale-type">
         <p className="cart-payments-label">Type de vente</p>
         <div className="segmented">
-          <button className=${saleType === "table" ? "is-active" : ""} onClick=${() => setSaleType("table")}><${Icon2} icon=${Table2} size=${16} /><span>Vente table</span></button>
+          <button className=${saleType === "table" ? "is-active" : ""} onClick=${() => {
+      setSaleType("table");
+      setRedeemBonus(false);
+    }}><${Icon2} icon=${Table2} size=${16} /><span>Vente table</span></button>
           <button className=${saleType === "client" ? "is-active" : ""} onClick=${() => setSaleType("client")}><${Icon2} icon=${CircleUser} size=${16} /><span>Vente client</span></button>
         </div>
 
@@ -46788,7 +46856,14 @@ ${xrefOffset}
               <div className="client-found">
                 <span className="client-found-label">Nom du client</span>
                 <span className="client-found-name">${knownCustomer.name || "Nom non renseign\xE9"}</span>
+                <span className="client-found-label">Solde fidélité : ${availablePoints} pt${availablePoints === 1 ? "" : "s"}</span>
               </div>
+              ${encaisser && redeemablePoints > 0 ? html`
+                <button type="button" className=${"btn btn-sm " + (redeemBonus ? "btn-primary" : "btn-secondary")} style=${{ marginTop: "10px", width: "100%" }} onClick=${() => setRedeemBonus((value) => !value)} aria-pressed=${redeemBonus}>
+                  <${Icon2} icon=${Gift} size=${16} />
+                  <span>${redeemBonus ? "Retirer le bonus" : `Utiliser ${redeemablePoints} pt${redeemablePoints > 1 ? "s" : ""} \xB7 ${formatEur(moneyFromPoints(redeemablePoints))}`}</span>
+                </button>
+              ` : null}
             ` : null}
           </div>
           ${nameNeeded && !knownCustomer ? html`
@@ -46811,9 +46886,10 @@ ${xrefOffset}
           <span>TVA (${vatRate}%)</span>
           <span>${formatEur(tva)}</span>
         </div>
+        ${bonusDiscount > 0 ? html`<div className="cart-summary-row loyalty-redemption-row"><span>Bonus utilisé (${pointsToUse} pts)</span><span>−${formatEur(bonusDiscount)}</span></div>` : null}
         <div className="cart-summary-row total">
-          <span>Total TTC</span>
-          <span>${formatEur(totalTTC)}</span>
+          <span>${bonusDiscount > 0 ? "\xC0 payer" : "Total TTC"}</span>
+          <span>${formatEur(amountDue)}</span>
         </div>
       </div>
 
@@ -46839,7 +46915,7 @@ ${xrefOffset}
 
       <button className="btn btn-primary btn-pay" disabled=${cart.length === 0} onClick=${submit}>
         <${Icon2} icon=${encaisser ? Wallet : Receipt} size=${18} />
-        <span>${encaisser ? "Encaisser" : "Enregistrer"} ${cart.length > 0 ? formatEur(totalTTC) : ""}</span>
+        <span>${encaisser ? "Encaisser" : "Enregistrer"} ${cart.length > 0 ? formatEur(amountDue) : ""}</span>
       </button>
     </div>
   `;
@@ -46850,6 +46926,7 @@ ${xrefOffset}
     const [q, setQ] = (0, import_react3.useState)("");
     const [selected, setSelected] = (0, import_react3.useState)(null);
     const [paymentMethod, setPaymentMethod] = (0, import_react3.useState)("Esp\xE8ces");
+    const [redeemBonus, setRedeemBonus] = (0, import_react3.useState)(false);
     const [paymentConfirmationId, setPaymentConfirmationId] = (0, import_react3.useState)("");
     const [paymentConfirmationHeight, setPaymentConfirmationHeight] = (0, import_react3.useState)(0);
     const orderDetailCardRef = (0, import_react3.useRef)(null);
@@ -46862,10 +46939,16 @@ ${xrefOffset}
       const okQ = hay.includes(q.toLowerCase());
       return okF && okQ;
     });
-    const updateStatus = (id, status, method) => {
+    const paymentGross = selected ? Math.max(0, Number(selected.subtotalBeforeBonus ?? selected.total) || 0) : 0;
+    const paymentPointsAvailable = selected?.customer?.phone ? customerPointsBalance(selected.customer.phone, selected.id) : 0;
+    const paymentPointsRedeemable = Math.min(paymentPointsAvailable, Math.floor(paymentGross));
+    const paymentPointsUsed = redeemBonus ? paymentPointsRedeemable : 0;
+    const paymentBonusUsed = moneyFromPoints(paymentPointsUsed);
+    const paymentAmountDue = Math.max(0, paymentGross - paymentBonusUsed);
+    const updateStatus = (id, status, method, paymentAdjustments = {}) => {
       const payMethod = method || paymentMethod || "Esp\xE8ces";
-      if (updateOrderStatus && updateOrderStatus(id, status, payMethod) === false) return;
-      setSelected((prev) => prev && prev.id === id ? { ...prev, status, ...status === "paid" ? { paymentMethod: payMethod } : {} } : prev);
+      if (updateOrderStatus && updateOrderStatus(id, status, payMethod, paymentAdjustments) === false) return;
+      setSelected((prev) => prev && prev.id === id ? { ...prev, ...paymentAdjustments, status, ...status === "paid" ? { paymentMethod: payMethod } : {} } : prev);
       if (status === "paid") {
         setPaymentConfirmationHeight(orderDetailCardRef.current?.getBoundingClientRect().height || 0);
         setPaymentConfirmationId(id);
@@ -46909,10 +46992,11 @@ ${xrefOffset}
       if (order.status === "cancelled") return;
       if (!window.confirm("Annuler la commande " + order.id + " ?")) return;
       let reversePoints = order.status !== "paid";
-      let nextOrders = orders.map((o) => o.id === order.id ? { ...o, status: "cancelled", cancelledAt: (/* @__PURE__ */ new Date()).toISOString(), updatedAt: (/* @__PURE__ */ new Date()).toISOString() } : o);
+      let refundRedemption = false;
       if (order.status === "paid") {
         const refund = window.confirm("Cette commande est d\xE9j\xE0 encaiss\xE9e. Enregistrer un remboursement ?");
         reversePoints = refund;
+        refundRedemption = refund && pointsRedeemedForOrder(order) > 0;
         if (refund) {
           if (!getOpenCashSession()) {
             showToast("Ouvrez une session de caisse avant d\u2019enregistrer un remboursement.", "warning", { title: "Caisse ferm\xE9e" });
@@ -46940,17 +47024,22 @@ ${xrefOffset}
           }
         }
       }
-      if (reversePoints) adjustCustomerPoints(order.customer?.phone, order.customer?.name, -pointsForOrder(order));
+      if (reversePoints) {
+        adjustCustomerPoints(order.customer?.phone, order.customer?.name, -pointsForOrder(order));
+        if (refundRedemption) adjustCustomerPoints(order.customer?.phone, order.customer?.name, pointsRedeemedForOrder(order));
+      }
+      const cancelledOrder = { ...order, status: "cancelled", cancelledAt: (/* @__PURE__ */ new Date()).toISOString(), updatedAt: (/* @__PURE__ */ new Date()).toISOString(), ...refundRedemption ? { pointsRedemptionRefunded: true } : {} };
+      const nextOrders = orders.map((o) => o.id === order.id ? cancelledOrder : o);
       if (order.lines?.length) applyInventoryDelta([], order.lines);
       setOrders(nextOrders);
       saveOrders(nextOrders);
       const stored = loadQrOrders();
       const idx = stored.findIndex((o) => o.id === order.id);
       if (idx >= 0) {
-        stored[idx] = { ...stored[idx], status: "cancelled", cancelledAt: (/* @__PURE__ */ new Date()).toISOString() };
+        stored[idx] = cancelledOrder;
         saveQrOrders(stored);
       } else {
-        saveQrOrder({ ...order, status: "cancelled", cancelledAt: (/* @__PURE__ */ new Date()).toISOString() });
+        saveQrOrder(cancelledOrder);
       }
       try {
         const bc = new BroadcastChannel("restopilot-orders");
@@ -46959,7 +47048,7 @@ ${xrefOffset}
       } catch (e2) {
         reportAppError("Diffusion temps r\xE9el de l\u2019annulation de commande impossible.", e2);
       }
-      setSelected((prev) => prev && prev.id === order.id ? { ...prev, status: "cancelled" } : prev);
+      setSelected((prev) => prev && prev.id === order.id ? cancelledOrder : prev);
       showToast("Commande " + order.id + " annul\xE9e.", "warning", { title: "Validation" });
     };
     const editCustomer = (order) => {
@@ -46971,9 +47060,10 @@ ${xrefOffset}
       if (phone === null) return;
       const customer = { name: name4.trim(), phone: normalizePhone(phone) };
       const orderPoints = pointsForOrder(order);
+      const orderRedemption = pointsRedeemedForOrder(order);
       if (!phonesMatch(currentPhone, customer.phone)) {
-        adjustCustomerPoints(currentPhone, currentName, -orderPoints);
-        adjustCustomerPoints(customer.phone, customer.name, orderPoints);
+        adjustCustomerPoints(currentPhone, currentName, -orderPoints + orderRedemption);
+        adjustCustomerPoints(customer.phone, customer.name, orderPoints - orderRedemption);
       }
       const updatedOrders = orders.map((o) => o.id === order.id ? { ...o, customer } : o);
       setOrders(updatedOrders);
@@ -46999,6 +47089,7 @@ ${xrefOffset}
     const openOrder = (o) => {
       setSelected(o);
       setPaymentMethod(o?.paymentMethod || "Esp\xE8ces");
+      setRedeemBonus(false);
       setEditMode(false);
       setEditNote(o?.note || "");
       setEditLines(Array.isArray(o?.lines) ? o.lines.map((l2) => ({ ...l2 })) : []);
@@ -47029,13 +47120,17 @@ ${xrefOffset}
         window.alert("Ajoutez au moins un article.");
         return;
       }
-      const total = cleaned.reduce((s, l2) => s + l2.qty * l2.price, 0);
+      const grossTotal = cleaned.reduce((s, l2) => s + l2.qty * l2.price, 0);
+      const previousRedemption = pointsRedeemedForOrder(selected);
+      const pointsRedeemed = selected.status === "paid" ? Math.min(previousRedemption, Math.floor(grossTotal)) : 0;
+      const bonusUsed = moneyFromPoints(pointsRedeemed);
+      const total = Math.max(0, grossTotal - bonusUsed);
       const items = cleaned.reduce((s, l2) => s + l2.qty, 0);
       const previousPoints = pointsForOrder(selected);
       const nextPoints = selected.customer?.phone && selected.saleType !== "table" ? pointsForAmount(total) : 0;
-      const updated = { ...selected, lines: cleaned, note: editNote.trim(), total, items, pointsEarned: nextPoints, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
+      const updated = { ...selected, lines: cleaned, note: editNote.trim(), total, subtotalBeforeBonus: grossTotal, bonusUsed, pointsRedeemed, items, pointsEarned: nextPoints, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
       applyInventoryDelta(cleaned, selected.lines || []);
-      adjustCustomerPoints(selected.customer?.phone, selected.customer?.name, nextPoints - previousPoints);
+      adjustCustomerPoints(selected.customer?.phone, selected.customer?.name, nextPoints - previousPoints + previousRedemption - pointsRedeemed);
       if (selected.status === "paid") {
         const cash = loadCashEntries().map((entry) => entry.orderId === selected.id ? { ...entry, amount: total } : entry);
         saveCashEntries(cash);
@@ -47275,6 +47370,13 @@ ${xrefOffset}
                     </button>
                   `)}
                 </div>
+                ${paymentPointsRedeemable > 0 ? html`
+                  <button type="button" className=${"btn btn-sm " + (redeemBonus ? "btn-primary" : "btn-secondary")} style=${{ marginTop: "12px", width: "100%" }} onClick=${() => setRedeemBonus((value) => !value)} aria-pressed=${redeemBonus}>
+                    <${Icon2} icon=${Gift} size=${16} />
+                    <span>${redeemBonus ? "Retirer le bonus" : `Utiliser ${paymentPointsRedeemable} pt${paymentPointsRedeemable > 1 ? "s" : ""} \xB7 ${formatEur(moneyFromPoints(paymentPointsRedeemable))}`}</span>
+                  </button>
+                ` : null}
+                ${paymentBonusUsed > 0 ? html`<p className="field-hint" style=${{ marginTop: "8px" }}>Bonus utilisé : ${paymentPointsUsed} pts · reste à payer ${formatEur(paymentAmountDue)}</p>` : null}
               </div>
             ` : null}
 
@@ -47286,8 +47388,8 @@ ${xrefOffset}
         showToast("Choisissez un mode de paiement.", "warning", { title: "Paiement" });
         return;
       }
-      updateStatus(selected.id, "paid", paymentMethod);
-    }}>Encaisser le paiement ${formatEur(selected.total)}</button>` : null}
+      updateStatus(selected.id, "paid", paymentMethod, { subtotalBeforeBonus: paymentGross, total: paymentAmountDue, bonusUsed: paymentBonusUsed, pointsRedeemed: paymentPointsUsed, pointsEarned: selected.customer?.phone && selected.saleType !== "table" ? pointsForAmount(paymentAmountDue) : 0 });
+    }}>Encaisser le paiement ${formatEur(paymentAmountDue)}</button>` : null}
               ${!editMode && selected.status !== "cancelled" ? html`<button className="btn btn-secondary" onClick=${() => startEditOrder(selected)}><${Icon2} icon=${Pen} size=${18} /><span>Modifier</span></button>` : null}
               ${editMode ? html`<button className="btn btn-primary" onClick=${saveOrderEdits}><${Icon2} icon=${Check} size=${18} /><span>Enregistrer</span></button>` : null}
               ${editMode ? html`<button className="btn btn-secondary" onClick=${() => {
@@ -47517,7 +47619,7 @@ ${xrefOffset}
       const previousStatus = previousOrder?.status;
       const preservedStatus = previousStatus && previousStatus !== "paid" && previousStatus !== "cancelled" ? previousStatus : "new";
       const orderTotal = cart.reduce((s, l2) => s + l2.qty * l2.price, 0);
-      const earned = pointsForAmount(orderTotal);
+      const earned = 0;
       const previousPoints = previousOrder ? pointsForOrder(previousOrder) : 0;
       const order = {
         id: orderId,
@@ -47558,7 +47660,7 @@ ${xrefOffset}
         bc.close();
       } catch (e2) {
       }
-      const updatedCustomer = isEdit ? adjustCustomerPoints(customer.phone, customer.name, earned - previousPoints) || upsertCustomer({ phone: customer.phone, name: customer.name, addPoints: 0, incrementVisit: false }) || customer : upsertCustomer({ phone: customer.phone, name: customer.name, addPoints: earned, incrementVisit: true }) || customer;
+      const updatedCustomer = isEdit ? adjustCustomerPoints(customer.phone, customer.name, earned - previousPoints) || upsertCustomer({ phone: customer.phone, name: customer.name, addPoints: 0, incrementVisit: false }) || customer : upsertCustomer({ phone: customer.phone, name: customer.name, addPoints: earned, incrementVisit: false }) || customer;
       saveCustomer(updatedCustomer);
       setCustomer(updatedCustomer);
       setActiveOrderId(orderId);

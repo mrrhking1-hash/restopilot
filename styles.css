@@ -1536,6 +1536,7 @@ ul {
   color: var(--ink);
 }
 .cart-summary-row.total span:last-child { color: var(--brand); }
+.cart-summary-row.loyalty-redemption-row { color: var(--brand); font-weight: 700; }
 
 .cart-payments { padding: 16px 20px 0; }
 .cart-payments-label {
