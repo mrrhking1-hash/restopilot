@@ -53,11 +53,31 @@ function schedulePublicMenuWrite() {
     const categories = parseLocalJson('restopilot_menu_categories_v1', []);
     const settings = parseLocalJson('restopilot_settings_v1', {});
     if (!Array.isArray(products)) return;
+    const publicProducts = products.map(product => ({
+      id: String(product?.id || ''),
+      name: String(product?.name || ''),
+      price: Number(product?.price) || 0,
+      cat: String(product?.cat || ''),
+      color: String(product?.color || ''),
+      emoji: String(product?.emoji || ''),
+      stock: Math.max(0, Number(product?.stock) || 0),
+      foodImage: String(product?.foodImage || ''),
+    }));
+    const publicSettings = {
+      restaurantName: String(settings?.restaurantName || 'Restaurant'),
+      vatRate: Math.min(100, Math.max(0, Number(settings?.vatRate) || 0)),
+      loyalty: {
+        amount: Math.max(0.01, Number(settings?.loyalty?.amount) || 10),
+        points: Math.max(1, Math.floor(Number(settings?.loyalty?.points) || 1)),
+        currency: 'USD',
+      },
+      socials: Object.fromEntries(['instagram', 'facebook', 'tiktok', 'whatsapp'].map(key => [key, String(settings?.socials?.[key] || '')])),
+    };
     try {
       await setDoc(doc(attachedDb, ...PUBLIC_MENU_PATH), {
-        products,
-        categories: Array.isArray(categories) ? categories : [],
-        settings: settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {},
+        products: publicProducts,
+        categories: Array.isArray(categories) ? categories.map(category => ({ id: String(category?.id || ''), label: String(category?.label || '') })) : [],
+        settings: publicSettings,
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
