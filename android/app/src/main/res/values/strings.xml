@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RestoPilot</string>
+    <string name="title_activity_main">RestoPilot</string>
+    <string name="package_name">com.restopilot.app</string>
+    <string name="custom_url_scheme">com.restopilot.app</string>
+</resources>

@@ -1,0 +1,27 @@
+{
+  "name": "restopilot",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild app.js --bundle --format=iife --target=es2020 --outfile=app.bundle.js --loader:.js=jsx --define:process.env.NODE_ENV=\\\"production\\\"",
+    "build:mobile": "npm run build && node scripts/prepare-mobile.mjs",
+    "start": "python3 -m http.server 5173 --bind 127.0.0.1",
+    "dev": "python3 -m http.server 5173 --bind 127.0.0.1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "htm": "^3.1.1",
+    "lucide-react": "^0.460.0",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "esbuild": "^0.21.5"
+  },
+  "description": "Application de gestion restaurant (caisse, commandes, tables, menu QR)."
+}
