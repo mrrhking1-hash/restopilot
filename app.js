@@ -4,7 +4,7 @@ import htm from 'htm';
 import QRCode from 'qrcode';
 import { onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { ADMIN_EMAIL, ADMIN_UID, auth, db } from './firebase-client.js';
+import { ADMIN_EMAIL, ADMIN_UID, auth, db, qrAuth, qrDb } from './firebase-client.js';
 import { startFirestoreSync, stopFirestoreSync } from './firestore-sync.js';
 import {
   LayoutDashboard, ShoppingCart, UtensilsCrossed, Package, Table2, QrCode,
@@ -81,6 +81,8 @@ const DEFAULT_PRODUCTS = [
 ];
 const PRODUCTS_KEY = 'restopilot_products_v1';
 const MENU_CATEGORIES_KEY = 'restopilot_menu_categories_v1';
+const INVENTORY_APPLIED_KEY = 'restopilot_inventory_applied_v1';
+const INVENTORY_MIGRATION_KEY = 'restopilot_inventory_tracking_migration_v1';
 function loadProducts() {
   try {
     const raw = localStorage.getItem(PRODUCTS_KEY);
@@ -134,20 +136,90 @@ function saveMenuCategories(categories) {
   localStorage.setItem(MENU_CATEGORIES_KEY, JSON.stringify(custom));
 }
 let PRODUCTS = loadProducts();
-function applyInventoryDelta(newLines = [], oldLines = []) {
-  const quantityByName = lines => lines.reduce((map, line) => {
+function applyInventoryDeltaToProducts(products = [], newLines = [], oldLines = []) {
+  const quantityByName = lines => (Array.isArray(lines) ? lines : []).reduce((map, line) => {
     const key = String(line.name || '').trim().toLowerCase();
     map.set(key, (map.get(key) || 0) + (Number(line.qty) || 0));
     return map;
   }, new Map());
   const nextQty = quantityByName(newLines), prevQty = quantityByName(oldLines);
-  const next = PRODUCTS.map(p => {
-    const key = p.name.trim().toLowerCase();
+  return (Array.isArray(products) ? products : []).map(p => {
+    const key = String(p.name || '').trim().toLowerCase();
     const delta = (nextQty.get(key) || 0) - (prevQty.get(key) || 0);
     return delta ? { ...p, stock: Math.max(0, Number(p.stock || 0) - delta) } : p;
   });
-  PRODUCTS = next; saveProducts(next);
-  return next;
+}
+function applyInventoryDelta(newLines = [], oldLines = []) {
+  PRODUCTS = applyInventoryDeltaToProducts(PRODUCTS, newLines, oldLines);
+  saveProducts(PRODUCTS);
+  return PRODUCTS;
+}
+
+function inventoryVersion(order) {
+  return String(order?.updatedAt || order?.createdAt || '');
+}
+
+function loadInventoryAppliedVersions() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(INVENTORY_APPLIED_KEY) || '{}');
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).map(([id, versions]) => [
+      id,
+      Array.isArray(versions) ? versions.filter(Boolean).map(String).slice(-20) : []
+    ]));
+  } catch (e) {
+    reportAppError('Chargement du suivi d’inventaire QR impossible.', e);
+    return {};
+  }
+}
+
+function hasInventoryBeenApplied(order) {
+  if (!order?.id) return false;
+  const version = inventoryVersion(order);
+  if (!version) return false;
+  // The version marker can travel with synced orders; it must match the current
+  // revision so that a later client edit still applies its stock delta.
+  const syncedVersion = String(order.inventoryAppliedVersion || '');
+  if (syncedVersion && syncedVersion === version) return true;
+  const localCopy = loadQrOrders().find(item => item?.id === order.id)
+    || loadOrders().find(item => item?.id === order.id);
+  if (String(localCopy?.inventoryAppliedVersion || '') === version) return true;
+  return (loadInventoryAppliedVersions()[order.id] || []).includes(version);
+}
+
+function withInventoryApplied(order) {
+  if (!order) return order;
+  const version = inventoryVersion(order);
+  if (!version || order.inventoryAppliedVersion === version) return order;
+  return { ...order, inventoryAppliedVersion: version };
+}
+
+function markInventoryApplied(order) {
+  if (!order?.id) return;
+  const version = inventoryVersion(order);
+  if (!version) return;
+  try {
+    const map = loadInventoryAppliedVersions();
+    const versions = Array.isArray(map[order.id]) ? map[order.id] : [];
+    if (!versions.includes(version)) versions.push(version);
+    map[order.id] = versions.slice(-20);
+    const ids = Object.keys(map);
+    ids.slice(0, Math.max(0, ids.length - 300)).forEach(id => delete map[id]);
+    localStorage.setItem(INVENTORY_APPLIED_KEY, JSON.stringify(map));
+  } catch (e) {
+    reportAppError('Sauvegarde du suivi d’inventaire QR impossible.', e);
+  }
+}
+
+function migrateInventoryTracking() {
+  if (localStorage.getItem(INVENTORY_MIGRATION_KEY)) return;
+  try {
+    loadQrOrders().filter(isQrMenuOrder).forEach(markInventoryApplied);
+    loadOrders().filter(isQrMenuOrder).forEach(markInventoryApplied);
+    localStorage.setItem(INVENTORY_MIGRATION_KEY, '1');
+  } catch (e) {
+    reportAppError('Migration du suivi d’inventaire QR impossible.', e);
+  }
 }
 
 const DEFAULT_TABLES = [
@@ -1670,24 +1742,44 @@ function App() {
     if (!preferences.sync) return;
     const onIncoming = (order, announce = true) => {
       if (!order || !order.id) return;
+      if (loadDeletedOrderIds().has(order.id)) return;
       const version = order.updatedAt || order.createdAt || '';
       const previousVersion = seenOrderVersionsRef.current.get(order.id);
       if (previousVersion === version) return;
-      const isClientEdit = previousVersion !== undefined && order.note === 'Commande modifiée par le client';
       const existingOrder = loadOrders().find(existing => existing.id === order.id);
+      const existingVersion = existingOrder ? (existingOrder.updatedAt || existingOrder.createdAt || '') : '';
+      if (existingOrder && existingVersion === version) {
+        seenOrderVersionsRef.current.set(order.id, version);
+        return;
+      }
       const incomingTime = new Date(order.updatedAt || order.createdAt || 0).getTime();
       const existingTime = new Date(existingOrder?.updatedAt || existingOrder?.createdAt || 0).getTime();
+      // A stale replay (older than the local version) must never override a newer
+      // local status or trigger a notification.
+      if (existingOrder && incomingTime && existingTime && incomingTime < existingTime) return;
+      // A client cannot edit a paid or cancelled order: its stock and points have
+      // already been settled, so a late remote edit must not change them again.
+      if (existingOrder && (existingOrder.status === 'paid' || existingOrder.status === 'cancelled')) {
+        seenOrderVersionsRef.current.set(order.id, version);
+        return;
+      }
+      const isClientEdit = previousVersion !== undefined && order.note === 'Commande modifiée par le client';
       const isFreshClientEdit = !!existingOrder && order.note === 'Commande modifiée par le client' && incomingTime > existingTime;
-      if (Array.isArray(order.lines) && (!existingOrder || isFreshClientEdit)) {
+      const alreadyApplied = hasInventoryBeenApplied(order);
+      let inventoryApplied = alreadyApplied;
+      if (order.status !== 'paid' && order.status !== 'cancelled' && Array.isArray(order.lines) && !alreadyApplied && (!existingOrder || isFreshClientEdit)) {
         PRODUCTS = applyInventoryDelta(order.lines, isFreshClientEdit ? (existingOrder.lines || []) : []);
+        markInventoryApplied(order);
+        inventoryApplied = true;
         setCatalogVersion(value => value + 1);
       }
+      const storedOrder = inventoryApplied ? withInventoryApplied(order) : order;
       seenOrderVersionsRef.current.set(order.id, version);
-      saveQrOrder(order);
+      saveQrOrder(storedOrder);
       setOrders(prev => {
         const next = prev.some(existing => existing.id === order.id)
-          ? prev.map(existing => existing.id === order.id ? { ...existing, ...order, status: existing.status !== 'new' && order.status === 'new' ? existing.status : order.status } : existing)
-          : [order, ...prev];
+          ? prev.map(existing => existing.id === order.id ? { ...existing, ...storedOrder, status: existing.status !== 'new' && order.status === 'new' ? existing.status : order.status } : existing)
+          : [storedOrder, ...prev];
         return mergeQrOrders(next).slice(0, ORDER_HISTORY_LIMIT);
       });
       if (announce) {
@@ -1739,7 +1831,7 @@ function App() {
       if (e.key === QR_ORDERS_KEY) {
         let storedQrOrders = [];
         try { storedQrOrders = JSON.parse(e.newValue || '[]'); } catch (err) {}
-        if (Array.isArray(storedQrOrders)) storedQrOrders.filter(isQrMenuOrder).forEach(onIncoming);
+        if (Array.isArray(storedQrOrders)) storedQrOrders.filter(isQrMenuOrder).forEach(order => onIncoming(order, order.status === 'new'));
         setOrders(prev => mergeQrOrders(prev));
         setLastSync(new Date());
       }
@@ -3810,7 +3902,7 @@ function ClientMenuPage({ tableName }) {
   const [settings, setSettings] = useState(() => loadSettings());
 
   useEffect(() => {
-    const menuRef = doc(db, 'restaurants', 'restopilot', 'public', 'menu');
+    const menuRef = doc(qrDb, 'restaurants', 'restopilot', 'public', 'menu');
     return onSnapshot(menuRef, snapshot => {
       if (!snapshot.exists()) return;
       const menu = snapshot.data();
@@ -3886,7 +3978,13 @@ function ClientMenuPage({ tableName }) {
     });
     setSelectedProduct(null);
   };
-  const updateQty = (id, delta) => setCart(prev => prev.map(l => l.id === id ? { ...l, qty: l.qty + delta } : l).filter(l => l.qty > 0));
+  const updateQty = (id, delta) => setCart(prev => prev.map(l => {
+    if (l.id !== id) return l;
+    const product = menuProducts.find(p => p.id === id) || PRODUCTS.find(p => p.id === id);
+    const reserved = activeOrderId ? (loadQrOrders().find(o => o.id === activeOrderId)?.lines || []).filter(item => item.name === l.name).reduce((sum, item) => sum + (Number(item.qty) || 0), 0) : 0;
+    const available = product ? Math.max(0, Number(product.stock || 0) + reserved) : Infinity;
+    return { ...l, qty: Math.min(available, Math.max(0, l.qty + delta)) };
+  }).filter(l => l.qty > 0));
 
   const submitPhoneStep = (e) => {
     e.preventDefault();
@@ -3938,6 +4036,7 @@ function ClientMenuPage({ tableName }) {
     // Les points sont crédités au moment de l’encaissement, après déduction éventuelle.
     const earned = 0;
     const previousPoints = previousOrder ? pointsForOrder(previousOrder) : 0;
+    const previousLines = previousOrder?.lines || [];
     const order = {
       id: orderId,
       table: tableName || 'Table',
@@ -3949,19 +4048,22 @@ function ClientMenuPage({ tableName }) {
       note: isEdit ? 'Commande modifiée par le client' : '',
       vatRate: getVatRate(),
       lines: cart.map(l => ({ name: l.name, qty: l.qty, price: l.price })),
-      createdAt: now.toISOString(),
+      createdAt: previousOrder?.createdAt || now.toISOString(),
       updatedAt: now.toISOString(),
       source: 'qr-menu',
       customer: { name: customer.name, phone: customer.phone },
       pointsEarned: earned
     };
+    // The inbox document always keeps status "new" and its original createdAt so
+    // that the Firestore update rules accept client edits.
+    const remoteOrder = { ...order, status: 'new', createdAt: order.createdAt };
     try {
-      if (!auth.currentUser) await signInAnonymously(auth);
+      if (!qrAuth.currentUser) await signInAnonymously(qrAuth);
       const remoteKey = 'restopilot_qr_remote_' + orderId;
       const knownRemoteId = localStorage.getItem(remoteKey);
-      const qrInbox = collection(db, 'restaurants', 'restopilot', 'qrInbox');
-      const remoteRef = knownRemoteId ? doc(db, 'restaurants', 'restopilot', 'qrInbox', knownRemoteId) : doc(qrInbox);
-      await setDoc(remoteRef, order);
+      const qrInbox = collection(qrDb, 'restaurants', 'restopilot', 'qrInbox');
+      const remoteRef = knownRemoteId ? doc(qrDb, 'restaurants', 'restopilot', 'qrInbox', knownRemoteId) : doc(qrInbox);
+      await setDoc(remoteRef, remoteOrder);
       localStorage.setItem(remoteKey, remoteRef.id);
     } catch (error) {
       console.warn('[RestoPilot] Envoi de la commande QR impossible.', error);
@@ -3969,7 +4071,9 @@ function ClientMenuPage({ tableName }) {
       setSubmittingOrder(false);
       return;
     }
-    setMenuProducts(applyInventoryDelta(order.lines, previousOrder?.lines || []));
+    // Stock is adjusted only on the admin device when it receives the order, so
+    // the customer-facing menu never decrements the shared catalog itself.
+    setMenuProducts(prev => applyInventoryDeltaToProducts(prev, order.lines, previousLines));
     saveQrOrder(order);
     try {
       const bc = new BroadcastChannel('restopilot-orders');
@@ -4063,11 +4167,14 @@ function ClientMenuPage({ tableName }) {
                 // reload saved order so client can modify it
                 const existing = loadQrOrders().find(o => o.id === activeOrderId);
                 if (existing && Array.isArray(existing.lines)) {
-                  setCart(existing.lines.map(l => ({
-                    id: (PRODUCTS.find(p => p.name === l.name) || {}).id || l.name,
-                    name: l.name, price: Number(l.price) || 0, qty: Number(l.qty) || 1,
-                    emoji: (PRODUCTS.find(p => p.name === l.name) || {}).emoji || '🍽️'
-                  })));
+                  setCart(existing.lines.map(l => {
+                    const product = menuProducts.find(p => p.name === l.name) || PRODUCTS.find(p => p.name === l.name);
+                    return {
+                      id: product?.id || l.name,
+                      name: l.name, price: Number(l.price) || 0, qty: Number(l.qty) || 1,
+                      emoji: product?.emoji || '🍽️'
+                    };
+                  }));
                 }
                 setSent(false);
                 setCartOpen(true);
@@ -5433,6 +5540,7 @@ cleanupLegacyDemoData();
 
 migrateOrderNumbers();
 migrateLoyaltyRule();
+migrateInventoryTracking();
 const root = createRoot(document.getElementById('root'));
 const menuParams = getMenuParams();
 if (menuParams.menu) {
