@@ -45975,7 +45975,7 @@ ${xrefOffset}
             <span className="nav-icon"><${Icon2} icon=${LogOut} size=${18} /></span>
             <span className="nav-label">Déconnexion</span>
           </button>
-          <p className="sidebar-copy">© ${settings.restaurantName || "RestoPilot"}</p>
+          <p className="sidebar-copy">© ${settings.restaurantName || "RestoPilot"}<br />Robart&amp;design 2026</p>
         </div>
       </aside>
 
@@ -46020,7 +46020,7 @@ ${xrefOffset}
             <span className="nav-icon"><${Icon2} icon=${LogOut} size=${18} /></span>
             <span className="nav-label">Déconnexion</span>
           </button>
-          <p className="sidebar-copy">© ${settings.restaurantName || "RestoPilot"}</p>
+          <p className="sidebar-copy">© ${settings.restaurantName || "RestoPilot"}<br />Robart&amp;design 2026</p>
         </div>
       </aside>
 
