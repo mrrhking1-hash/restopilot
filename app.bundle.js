@@ -45316,7 +45316,59 @@ ${xrefOffset}
     }), []);
     if (!ready || user === void 0) return html`<main className="auth-screen"><p className="auth-loading">Chargement de RestoPilot…</p></main>`;
     if (!user) return html`<${AdminLogin} />`;
+    if (new URLSearchParams(window.location.search).has("superadmin")) return html`<${SuperAdminPortal} />`;
     return html`<${App} />`;
+  }
+  function SuperAdminPortal() {
+    const [restaurants, setRestaurants] = (0, import_react3.useState)([]);
+    const [busy, setBusy] = (0, import_react3.useState)(false);
+    const [error, setError] = (0, import_react3.useState)("");
+    const [form, setForm] = (0, import_react3.useState)({ id: "", name: "", email: "", plan: "Essentiel" });
+    (0, import_react3.useEffect)(() => onSnapshot(collection(db, "platform", "directory", "restaurants"), (snap) => {
+      setRestaurants(snap.docs.map((item) => ({ id: item.id, ...item.data() })).sort((a, b2) => String(a.name).localeCompare(String(b2.name), "fr")));
+    }, (e2) => setError("Chargement impossible : " + e2.message)), []);
+    const save = async (event) => {
+      event.preventDefault();
+      setError("");
+      setBusy(true);
+      const id = form.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-");
+      if (!id || !form.name.trim()) {
+        setError("Ajoute un identifiant et un nom de restaurant.");
+        setBusy(false);
+        return;
+      }
+      try {
+        await setDoc(Ye(db, "platform", "directory", "restaurants", id), { name: form.name.trim(), email: form.email.trim(), plan: form.plan, status: "actif", updatedAt: serverTimestamp() }, { merge: true });
+        setForm({ id: "", name: "", email: "", plan: "Essentiel" });
+      } catch (e2) {
+        setError("Enregistrement refus\xE9 : " + e2.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+    const toggle = async (restaurant) => {
+      try {
+        await setDoc(Ye(db, "platform", "directory", "restaurants", restaurant.id), { status: restaurant.status === "suspendu" ? "actif" : "suspendu", updatedAt: serverTimestamp() }, { merge: true });
+      } catch (e2) {
+        setError("Mise \xE0 jour refus\xE9e : " + e2.message);
+      }
+    };
+    const remove = async (restaurant) => {
+      if (!window.confirm(`Supprimer la fiche \xAB ${restaurant.name} \xBB ?`)) return;
+      try {
+        await deleteDoc(Ye(db, "platform", "directory", "restaurants", restaurant.id));
+      } catch (e2) {
+        setError("Suppression refus\xE9e : " + e2.message);
+      }
+    };
+    return html`<main className="superadmin-page"><header className="superadmin-header"><div><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">CONSOLE PLATEFORME</p><h1>Gestion des restaurants</h1><p className="auth-description">Gère les établissements inscrits sur RestoPilot.</p></div><button className="btn btn-secondary" onClick=${() => {
+      window.history.replaceState({}, "", window.location.pathname);
+      window.location.reload();
+    }}>Quitter le portail</button></header>
+    <section className="superadmin-stats"><article><span>Établissements</span><strong>${restaurants.length}</strong></article><article><span>Actifs</span><strong>${restaurants.filter((r) => r.status !== "suspendu").length}</strong></article><article><span>Suspendus</span><strong>${restaurants.filter((r) => r.status === "suspendu").length}</strong></article></section>
+    <section className="superadmin-card"><h2>Ajouter un restaurant</h2><form className="superadmin-form" onSubmit=${save}><label>Identifiant<input required value=${form.id} onInput=${(e2) => setForm({ ...form, id: e2.target.value })} placeholder="restaurant-kinshasa" /></label><label>Nom<input required value=${form.name} onInput=${(e2) => setForm({ ...form, name: e2.target.value })} placeholder="Le Comptoir" /></label><label>Courriel de contact<input type="email" value=${form.email} onInput=${(e2) => setForm({ ...form, email: e2.target.value })} placeholder="contact@restaurant.cd" /></label><label>Offre<select value=${form.plan} onChange=${(e2) => setForm({ ...form, plan: e2.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><button className="auth-submit" disabled=${busy}>${busy ? "Enregistrement\u2026" : "Ajouter le restaurant"}</button></form>${error ? html`<p className="auth-error" role="alert">${error}</p>` : null}</section>
+    <section className="superadmin-card"><div className="superadmin-list-head"><h2>Établissements</h2><span>${restaurants.length} au total</span></div>${restaurants.length ? html`<div className="superadmin-table-wrap"><table className="superadmin-table"><thead><tr><th>Restaurant</th><th>Contact</th><th>Offre</th><th>État</th><th>Actions</th></tr></thead><tbody>${restaurants.map((r) => html`<tr><td><strong>${r.name || r.id}</strong><small>${r.id}</small></td><td>${r.email || "\u2014"}</td><td>${r.plan || "Essentiel"}</td><td><span className=${"superadmin-status " + (r.status === "suspendu" ? "is-suspended" : "")}>${r.status || "actif"}</span></td><td><div className="superadmin-actions"><button className="btn btn-secondary" onClick=${() => toggle(r)}>${r.status === "suspendu" ? "R\xE9activer" : "Suspendre"}</button><button className="btn btn-secondary" onClick=${() => remove(r)}>Supprimer</button></div></td></tr>`)}</tbody></table></div>` : html`<p className="superadmin-empty">Aucun restaurant enregistré pour l’instant.</p>`}</section>
+    <p className="superadmin-note">Connecté avec le compte administrateur Firebase autorisé.</p></main>`;
   }
   function App() {
     const [route, setRoute] = (0, import_react3.useState)(getInitialRoute);

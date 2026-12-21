@@ -6,6 +6,10 @@ service cloud.firestore {
   }
 
   match /databases/{database}/documents {
+    match /platform/directory/restaurants/{restaurantId} {
+      allow read, write: if isAdmin();
+    }
+
     match /restaurants/restopilot/{document=**} {
       allow read, write: if isAdmin();
     }

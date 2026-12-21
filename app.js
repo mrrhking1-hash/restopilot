@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import htm from 'htm';
 import QRCode from 'qrcode';
 import { onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { ADMIN_EMAIL, ADMIN_UID, auth, db, qrAuth, qrDb } from './firebase-client.js';
 import { startFirestoreSync, stopFirestoreSync } from './firestore-sync.js';
 import {
@@ -1662,7 +1662,32 @@ function FirebaseAdminGate() {
 
   if (!ready || user === undefined) return html`<main className="auth-screen"><p className="auth-loading">Chargement de RestoPilot…</p></main>`;
   if (!user) return html`<${AdminLogin} />`;
+  if (new URLSearchParams(window.location.search).has('superadmin')) return html`<${SuperAdminPortal} />`;
   return html`<${App} />`;
+}
+
+function SuperAdminPortal() {
+  const [restaurants, setRestaurants] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({ id: '', name: '', email: '', plan: 'Essentiel' });
+  useEffect(() => onSnapshot(collection(db, 'platform', 'directory', 'restaurants'), snap => {
+    setRestaurants(snap.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr')));
+  }, e => setError('Chargement impossible : ' + e.message)), []);
+  const save = async event => {
+    event.preventDefault(); setError(''); setBusy(true);
+    const id = form.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+    if (!id || !form.name.trim()) { setError('Ajoute un identifiant et un nom de restaurant.'); setBusy(false); return; }
+    try { await setDoc(doc(db, 'platform', 'directory', 'restaurants', id), { name: form.name.trim(), email: form.email.trim(), plan: form.plan, status: 'actif', updatedAt: serverTimestamp() }, { merge: true }); setForm({ id: '', name: '', email: '', plan: 'Essentiel' }); }
+    catch (e) { setError('Enregistrement refusé : ' + e.message); } finally { setBusy(false); }
+  };
+  const toggle = async restaurant => { try { await setDoc(doc(db, 'platform', 'directory', 'restaurants', restaurant.id), { status: restaurant.status === 'suspendu' ? 'actif' : 'suspendu', updatedAt: serverTimestamp() }, { merge: true }); } catch (e) { setError('Mise à jour refusée : ' + e.message); } };
+  const remove = async restaurant => { if (!window.confirm(`Supprimer la fiche « ${restaurant.name} » ?`)) return; try { await deleteDoc(doc(db, 'platform', 'directory', 'restaurants', restaurant.id)); } catch (e) { setError('Suppression refusée : ' + e.message); } };
+  return html`<main className="superadmin-page"><header className="superadmin-header"><div><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">CONSOLE PLATEFORME</p><h1>Gestion des restaurants</h1><p className="auth-description">Gère les établissements inscrits sur RestoPilot.</p></div><button className="btn btn-secondary" onClick=${() => { window.history.replaceState({}, '', window.location.pathname); window.location.reload(); }}>Quitter le portail</button></header>
+    <section className="superadmin-stats"><article><span>Établissements</span><strong>${restaurants.length}</strong></article><article><span>Actifs</span><strong>${restaurants.filter(r => r.status !== 'suspendu').length}</strong></article><article><span>Suspendus</span><strong>${restaurants.filter(r => r.status === 'suspendu').length}</strong></article></section>
+    <section className="superadmin-card"><h2>Ajouter un restaurant</h2><form className="superadmin-form" onSubmit=${save}><label>Identifiant<input required value=${form.id} onInput=${e => setForm({ ...form, id: e.target.value })} placeholder="restaurant-kinshasa" /></label><label>Nom<input required value=${form.name} onInput=${e => setForm({ ...form, name: e.target.value })} placeholder="Le Comptoir" /></label><label>Courriel de contact<input type="email" value=${form.email} onInput=${e => setForm({ ...form, email: e.target.value })} placeholder="contact@restaurant.cd" /></label><label>Offre<select value=${form.plan} onChange=${e => setForm({ ...form, plan: e.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><button className="auth-submit" disabled=${busy}>${busy ? 'Enregistrement…' : 'Ajouter le restaurant'}</button></form>${error ? html`<p className="auth-error" role="alert">${error}</p>` : null}</section>
+    <section className="superadmin-card"><div className="superadmin-list-head"><h2>Établissements</h2><span>${restaurants.length} au total</span></div>${restaurants.length ? html`<div className="superadmin-table-wrap"><table className="superadmin-table"><thead><tr><th>Restaurant</th><th>Contact</th><th>Offre</th><th>État</th><th>Actions</th></tr></thead><tbody>${restaurants.map(r => html`<tr><td><strong>${r.name || r.id}</strong><small>${r.id}</small></td><td>${r.email || '—'}</td><td>${r.plan || 'Essentiel'}</td><td><span className=${'superadmin-status ' + (r.status === 'suspendu' ? 'is-suspended' : '')}>${r.status || 'actif'}</span></td><td><div className="superadmin-actions"><button className="btn btn-secondary" onClick=${() => toggle(r)}>${r.status === 'suspendu' ? 'Réactiver' : 'Suspendre'}</button><button className="btn btn-secondary" onClick=${() => remove(r)}>Supprimer</button></div></td></tr>`)}</tbody></table></div>` : html`<p className="superadmin-empty">Aucun restaurant enregistré pour l’instant.</p>`}</section>
+    <p className="superadmin-note">Connecté avec le compte administrateur Firebase autorisé.</p></main>`;
 }
 
 function App() {
