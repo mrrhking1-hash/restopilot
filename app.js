@@ -1674,6 +1674,10 @@ function SuperAdminPortal() {
   const [restaurants, setRestaurants] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('tous');
+  const [planFilter, setPlanFilter] = useState('tous');
+  const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ id: '', name: '', email: '', plan: 'Essentiel' });
   useEffect(() => {
     const directory = collection(db, 'platform', 'directory', 'restaurants');

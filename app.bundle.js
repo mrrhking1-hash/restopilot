@@ -11854,7 +11854,7 @@
           };
         }
       }
-      const query2 = querystring({
+      const query = querystring({
         ...params,
         key: auth2.config.apiKey
       }).slice(1);
@@ -11880,7 +11880,7 @@
       if (auth2.emulatorConfig && isCloudWorkstation(auth2.emulatorConfig.host)) {
         fetchArgs.credentials = "include";
       }
-      return FetchProvider.fetch()(await _getFinalTarget(auth2, auth2.config.apiHost, path, query2), fetchArgs);
+      return FetchProvider.fetch()(await _getFinalTarget(auth2, auth2.config.apiHost, path, query), fetchArgs);
     });
   }
   async function _performFetchWithErrorHandling(auth2, customErrorMap, fetchFn) {
@@ -11932,8 +11932,8 @@
     }
     return serverResponse;
   }
-  async function _getFinalTarget(auth2, host, path, query2) {
-    const base = `${host}${path}?${query2}`;
+  async function _getFinalTarget(auth2, host, path, query) {
+    const base = `${host}${path}?${query}`;
     const authInternal = auth2;
     const finalTarget = authInternal.config.emulator ? _emulatorUrl(auth2.config, base) : `${auth2.config.apiScheme}://${base}`;
     if (CookieAuthProxiedEndpoints.includes(path)) {
@@ -45247,10 +45247,10 @@ ${xrefOffset}
     const [password, setPassword] = (0, import_react3.useState)("");
     const [busy, setBusy] = (0, import_react3.useState)(false);
     const [error, setError] = (0, import_react3.useState)("");
-    const [query2, setQuery2] = (0, import_react3.useState)("");
-    const [statusFilter2, setStatusFilter2] = (0, import_react3.useState)("tous");
-    const [planFilter2, setPlanFilter2] = (0, import_react3.useState)("tous");
-    const [editing2, setEditing2] = (0, import_react3.useState)(null);
+    const [query, setQuery] = (0, import_react3.useState)("");
+    const [statusFilter, setStatusFilter] = (0, import_react3.useState)("tous");
+    const [planFilter, setPlanFilter] = (0, import_react3.useState)("tous");
+    const [editing, setEditing] = (0, import_react3.useState)(null);
     const submit = async (event) => {
       event.preventDefault();
       setError("");
@@ -45327,6 +45327,10 @@ ${xrefOffset}
     const [restaurants, setRestaurants] = (0, import_react3.useState)([]);
     const [busy, setBusy] = (0, import_react3.useState)(false);
     const [error, setError] = (0, import_react3.useState)("");
+    const [query, setQuery] = (0, import_react3.useState)("");
+    const [statusFilter, setStatusFilter] = (0, import_react3.useState)("tous");
+    const [planFilter, setPlanFilter] = (0, import_react3.useState)("tous");
+    const [editing, setEditing] = (0, import_react3.useState)(null);
     const [form, setForm] = (0, import_react3.useState)({ id: "", name: "", email: "", plan: "Essentiel" });
     (0, import_react3.useEffect)(() => {
       const directory = collection(db, "platform", "directory", "restaurants");
@@ -48690,7 +48694,7 @@ ${xrefOffset}
     const [items, setItems] = (0, import_react3.useState)(() => loadStock());
     const [categories, setCategories] = (0, import_react3.useState)(() => loadStockCategories());
     const [categoryFilter, setCategoryFilter] = (0, import_react3.useState)("all");
-    const [editing2, setEditing2] = (0, import_react3.useState)(null);
+    const [editing, setEditing] = (0, import_react3.useState)(null);
     const [isNew, setIsNew] = (0, import_react3.useState)(false);
     const [name4, setName] = (0, import_react3.useState)("");
     const [category, setCategory] = (0, import_react3.useState)("Frais");
@@ -48704,7 +48708,7 @@ ${xrefOffset}
     const filtered = items.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()) && (categoryFilter === "all" || s.cat.toLocaleLowerCase("fr") === categoryFilter.toLocaleLowerCase("fr")));
     const criticalCount = items.filter((s) => Number(s.qty) < Number(s.min)).length;
     const openNew = () => {
-      setEditing2({});
+      setEditing({});
       setIsNew(true);
       setName("");
       setCategory("Frais");
@@ -48714,7 +48718,7 @@ ${xrefOffset}
       setError("");
     };
     const openEdit = (s) => {
-      setEditing2(s);
+      setEditing(s);
       setIsNew(false);
       setName(s.name);
       setCategory(s.cat);
@@ -48763,23 +48767,23 @@ ${xrefOffset}
         setError("V\xE9rifiez le nom, la cat\xE9gorie, les quantit\xE9s et l\u2019unit\xE9.");
         return;
       }
-      const item = { id: isNew ? "s" + Date.now() : editing2.id, name: cleanName, cat: cleanCategory, qty: amount, unit: unit.trim(), min: threshold, status: amount < threshold ? amount <= threshold / 2 ? "critical" : "low" : "ok" };
-      const next = isNew ? [...items, item] : items.map((s) => s.id === editing2.id ? item : s);
+      const item = { id: isNew ? "s" + Date.now() : editing.id, name: cleanName, cat: cleanCategory, qty: amount, unit: unit.trim(), min: threshold, status: amount < threshold ? amount <= threshold / 2 ? "critical" : "low" : "ok" };
+      const next = isNew ? [...items, item] : items.map((s) => s.id === editing.id ? item : s);
       const nextCategories = uniqueCategoryNames([...categories, cleanCategory]);
       setCategories(nextCategories);
       saveStockCategories(nextCategories);
       setItems(next);
       saveStock(next);
-      setEditing2(null);
+      setEditing(null);
       setError("");
       showToast(isNew ? "Article de stock ajout\xE9." : "Stock mis \xE0 jour.", "success", { title: "Validation" });
     };
     const deleteItem = () => {
-      if (!editing2 || !window.confirm("Supprimer l\u2019article de stock \xAB " + editing2.name + " \xBB ?")) return;
-      const next = items.filter((s) => s.id !== editing2.id);
+      if (!editing || !window.confirm("Supprimer l\u2019article de stock \xAB " + editing.name + " \xBB ?")) return;
+      const next = items.filter((s) => s.id !== editing.id);
       setItems(next);
       saveStock(next);
-      setEditing2(null);
+      setEditing(null);
       showToast("Article de stock supprim\xE9.", "success", { title: "Validation" });
     };
     const stockPill = (s) => {
@@ -48866,9 +48870,9 @@ ${xrefOffset}
           </div>
         </div>
       </div>
-      <div className=${"modal-overlay " + (editing2 ? "is-open" : "")} onClick=${() => setEditing2(null)} aria-hidden=${!editing2}></div>
-      <div className=${"modal " + (editing2 ? "is-open" : "")} role="dialog" aria-modal="true" aria-hidden=${!editing2} aria-label=${isNew ? "Ajouter un article de stock" : "Modifier un article de stock"}>
-        ${editing2 ? html`<div className="modal-card"><div className="modal-head"><div><h3 className="panel-title">${isNew ? "Ajouter un article" : "Modifier le stock"}</h3><p className="panel-sub">Le statut est calculé à partir du seuil minimum.</p></div><button className="icon-btn" onClick=${() => setEditing2(null)} aria-label="Fermer"><${Icon2} icon=${X2} size=${20} /></button></div><div className="modal-body"><form onSubmit=${saveItem}><div className="field"><label className="field-label" htmlFor="stock-name">Nom de l’article</label><input className="input" id="stock-name" value=${name4} onInput=${(e2) => setName(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-cat">Catégorie</label><select className="input" id="stock-cat" value=${category} onChange=${(e2) => setCategory(e2.target.value)}>${categories.map((value) => html`<option key=${value} value=${value}>${value}</option>`)}</select></div><div className="field"><label className="field-label" htmlFor="stock-qty">Quantité actuelle</label><input className="input" id="stock-qty" type="number" min="0" step="0.1" value=${qty} onInput=${(e2) => setQty(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-unit">Unité</label><input className="input" id="stock-unit" value=${unit} onInput=${(e2) => setUnit(e2.target.value)} placeholder="kg, L, pcs" /></div><div className="field"><label className="field-label" htmlFor="stock-min">Seuil minimum</label><input className="input" id="stock-min" type="number" min="0" step="0.1" value=${min} onInput=${(e2) => setMin(e2.target.value)} /></div>${error ? html`<p className="form-error">${error}</p>` : null}<div className="form-actions">${!isNew ? html`<button className="btn btn-danger" type="button" onClick=${deleteItem}>Supprimer</button>` : null}<button className="btn btn-secondary" type="button" onClick=${() => setEditing2(null)}>Annuler</button><button className="btn btn-primary" type="submit">Enregistrer</button></div></form></div></div>` : null}
+      <div className=${"modal-overlay " + (editing ? "is-open" : "")} onClick=${() => setEditing(null)} aria-hidden=${!editing}></div>
+      <div className=${"modal " + (editing ? "is-open" : "")} role="dialog" aria-modal="true" aria-hidden=${!editing} aria-label=${isNew ? "Ajouter un article de stock" : "Modifier un article de stock"}>
+        ${editing ? html`<div className="modal-card"><div className="modal-head"><div><h3 className="panel-title">${isNew ? "Ajouter un article" : "Modifier le stock"}</h3><p className="panel-sub">Le statut est calculé à partir du seuil minimum.</p></div><button className="icon-btn" onClick=${() => setEditing(null)} aria-label="Fermer"><${Icon2} icon=${X2} size=${20} /></button></div><div className="modal-body"><form onSubmit=${saveItem}><div className="field"><label className="field-label" htmlFor="stock-name">Nom de l’article</label><input className="input" id="stock-name" value=${name4} onInput=${(e2) => setName(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-cat">Catégorie</label><select className="input" id="stock-cat" value=${category} onChange=${(e2) => setCategory(e2.target.value)}>${categories.map((value) => html`<option key=${value} value=${value}>${value}</option>`)}</select></div><div className="field"><label className="field-label" htmlFor="stock-qty">Quantité actuelle</label><input className="input" id="stock-qty" type="number" min="0" step="0.1" value=${qty} onInput=${(e2) => setQty(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-unit">Unité</label><input className="input" id="stock-unit" value=${unit} onInput=${(e2) => setUnit(e2.target.value)} placeholder="kg, L, pcs" /></div><div className="field"><label className="field-label" htmlFor="stock-min">Seuil minimum</label><input className="input" id="stock-min" type="number" min="0" step="0.1" value=${min} onInput=${(e2) => setMin(e2.target.value)} /></div>${error ? html`<p className="form-error">${error}</p>` : null}<div className="form-actions">${!isNew ? html`<button className="btn btn-danger" type="button" onClick=${deleteItem}>Supprimer</button>` : null}<button className="btn btn-secondary" type="button" onClick=${() => setEditing(null)}>Annuler</button><button className="btn btn-primary" type="submit">Enregistrer</button></div></form></div></div>` : null}
       </div>
       <div className=${"modal-overlay " + (addingCategory ? "is-open" : "")} onClick=${() => setAddingCategory(false)} aria-hidden=${!addingCategory}></div>
       <div className=${"modal " + (addingCategory ? "is-open" : "")} role="dialog" aria-modal="true" aria-hidden=${!addingCategory} aria-label="Ajouter une catégorie de stock">
