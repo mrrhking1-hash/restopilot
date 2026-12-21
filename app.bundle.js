@@ -42212,6 +42212,32 @@ This typically indicates that your device does not have a healthy Internet conne
       i2.Lu(), e2.asyncQueue.enqueueAndForget(async () => __PRIVATE_eventManagerUnlisten(await __PRIVATE_getEventManager(e2), s));
     };
   }
+  function Ue(e2, t2, n2 = {}) {
+    const r = new __PRIVATE_Deferred();
+    return e2.asyncQueue.enqueueAndForget(async () => function __PRIVATE_readDocumentViaSnapshotListener(e3, t3, n3, r2, i2) {
+      const s = new __PRIVATE_AsyncObserver({
+        next: (o) => {
+          s.Lu(), t3.enqueueAndForget(() => __PRIVATE_eventManagerUnlisten(e3, _2));
+          const a = o.docs.has(n3);
+          !a && o.fromCache ? (
+            // TODO(dimond): If we're online and the document doesn't
+            // exist then we resolve with a doc.exists set to false. If
+            // we're offline however, we reject the Promise in this
+            // case. Two options: 1) Cache the negative response from
+            // the server so we can deliver that even when you're
+            // offline 2) Actually reject the Promise in the online case
+            // if the document doesn't exist.
+            i2.reject(new J(K.UNAVAILABLE, "Failed to get document because the client is offline."))
+          ) : a && o.fromCache && r2 && "server" === r2.source ? i2.reject(new J(K.UNAVAILABLE, 'Failed to get document from server. (However, this document does exist in the local cache. Run again without setting source to "server" to retrieve the cached document.)')) : i2.resolve(o);
+        },
+        error: (e4) => i2.reject(e4)
+      }), _2 = new __PRIVATE_QueryListener(tt(n3.path), s, {
+        includeMetadataChanges: true,
+        waitForSyncWhenOnline: true
+      });
+      return __PRIVATE_eventManagerListen(e3, _2);
+    }(await __PRIVATE_getEventManager(e2), e2.asyncQueue, t2, n2, r)), r.promise;
+  }
   function Ke(e2, t2, n2 = {}) {
     const r = new __PRIVATE_Deferred();
     return e2.asyncQueue.enqueueAndForget(async () => function __PRIVATE_executeQueryViaSnapshotListener(e3, t3, n3, r2, i2) {
@@ -42902,6 +42928,11 @@ This typically indicates that your device does not have a healthy Internet conne
       for (const e4 of t2) if (e4 in n2 && "function" == typeof n2[e4]) return true;
       return false;
     }(e2, ["next", "error", "complete"]);
+  }
+  function getDoc(e2) {
+    e2 = ua(e2, ta);
+    const t2 = ua(e2.firestore, fa), n2 = ha(t2);
+    return Ue(n2, e2._key).then((n3) => __PRIVATE_convertToDocSnapshot(t2, e2, n3));
   }
   function getDocs(e2) {
     e2 = ua(e2, ie);
@@ -45291,6 +45322,7 @@ ${xrefOffset}
   function FirebaseAdminGate() {
     const [user, setUser] = (0, import_react3.useState)(void 0);
     const [ready, setReady] = (0, import_react3.useState)(false);
+    const [suspended, setSuspended] = (0, import_react3.useState)(false);
     (0, import_react3.useEffect)(() => onAuthStateChanged(auth, async (currentUser) => {
       if (!currentUser) {
         stopFirestoreSync();
@@ -45305,6 +45337,22 @@ ${xrefOffset}
         return;
       }
       setReady(false);
+      const superAdminMode = new URLSearchParams(window.location.search).has("superadmin");
+      if (!superAdminMode) {
+        try {
+          const statusDoc = await getDoc(Ye(db, "platform", "directory", "restaurants", "restopilot"));
+          if (statusDoc.exists() && statusDoc.data().status === "suspendu") {
+            stopFirestoreSync();
+            setSuspended(true);
+            setUser(currentUser);
+            setReady(true);
+            return;
+          }
+        } catch (error) {
+          console.warn("[RestoPilot] V\xE9rification du statut restaurant impossible.", error);
+        }
+      }
+      setSuspended(false);
       try {
         await startFirestoreSync(db, currentUser);
         PRODUCTS = loadProducts();
@@ -45321,6 +45369,7 @@ ${xrefOffset}
     if (!ready || user === void 0) return html`<main className="auth-screen"><p className="auth-loading">Chargement de RestoPilot…</p></main>`;
     if (!user) return html`<${AdminLogin} />`;
     if (new URLSearchParams(window.location.search).has("superadmin")) return html`<${SuperAdminPortal} />`;
+    if (suspended) return html`<main className="auth-screen"><section className="auth-card"><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">ACCÈS SUSPENDU</p><h1>Compte restaurant suspendu</h1><p className="auth-description">L’accès à cet espace a été suspendu par l’administrateur de la plateforme. Contacte le support RestoPilot pour rétablir l’accès.</p><button className="auth-submit" onClick=${() => signOut(auth)}>Se déconnecter</button></section></main>`;
     return html`<${App} />`;
   }
   function SuperAdminPortal() {

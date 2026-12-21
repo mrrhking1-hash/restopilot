@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import htm from 'htm';
 import QRCode from 'qrcode';
 import { onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { collection, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import { ADMIN_EMAIL, ADMIN_UID, auth, db, qrAuth, qrDb } from './firebase-client.js';
 import { startFirestoreSync, stopFirestoreSync } from './firestore-sync.js';
 import {
@@ -1635,6 +1635,7 @@ function AdminLogin() {
 function FirebaseAdminGate() {
   const [user, setUser] = useState(undefined);
   const [ready, setReady] = useState(false);
+  const [suspended, setSuspended] = useState(false);
 
   useEffect(() => onAuthStateChanged(auth, async currentUser => {
     if (!currentUser) {
@@ -1650,6 +1651,16 @@ function FirebaseAdminGate() {
       return;
     }
     setReady(false);
+    const superAdminMode = new URLSearchParams(window.location.search).has('superadmin');
+    if (!superAdminMode) {
+      try {
+        const statusDoc = await getDoc(doc(db, 'platform', 'directory', 'restaurants', 'restopilot'));
+        if (statusDoc.exists() && statusDoc.data().status === 'suspendu') {
+          stopFirestoreSync(); setSuspended(true); setUser(currentUser); setReady(true); return;
+        }
+      } catch (error) { console.warn('[RestoPilot] Vérification du statut restaurant impossible.', error); }
+    }
+    setSuspended(false);
     try {
       await startFirestoreSync(db, currentUser);
       PRODUCTS = loadProducts();
@@ -1667,6 +1678,7 @@ function FirebaseAdminGate() {
   if (!ready || user === undefined) return html`<main className="auth-screen"><p className="auth-loading">Chargement de RestoPilot…</p></main>`;
   if (!user) return html`<${AdminLogin} />`;
   if (new URLSearchParams(window.location.search).has('superadmin')) return html`<${SuperAdminPortal} />`;
+  if (suspended) return html`<main className="auth-screen"><section className="auth-card"><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">ACCÈS SUSPENDU</p><h1>Compte restaurant suspendu</h1><p className="auth-description">L’accès à cet espace a été suspendu par l’administrateur de la plateforme. Contacte le support RestoPilot pour rétablir l’accès.</p><button className="auth-submit" onClick=${() => signOut(auth)}>Se déconnecter</button></section></main>`;
   return html`<${App} />`;
 }
 
