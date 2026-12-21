@@ -1671,9 +1671,20 @@ function SuperAdminPortal() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ id: '', name: '', email: '', plan: 'Essentiel' });
-  useEffect(() => onSnapshot(collection(db, 'platform', 'directory', 'restaurants'), snap => {
-    setRestaurants(snap.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr')));
-  }, e => setError('Chargement impossible : ' + e.message)), []);
+  useEffect(() => {
+    const directory = collection(db, 'platform', 'directory', 'restaurants');
+    const stop = onSnapshot(directory, snap => {
+      setRestaurants(snap.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), 'fr')));
+      if (!snap.docs.some(item => item.id === 'restopilot')) {
+        const settings = loadSettings();
+        setDoc(doc(db, 'platform', 'directory', 'restaurants', 'restopilot'), {
+          name: settings.restaurantName || 'RestoPilot', email: '', plan: 'Essentiel', status: 'actif',
+          updatedAt: serverTimestamp(), migratedFromExistingApp: true,
+        }, { merge: true }).catch(e => setError('Import du restaurant existant impossible : ' + e.message));
+      }
+    }, e => setError('Chargement impossible : ' + e.message));
+    return stop;
+  }, []);
   const save = async event => {
     event.preventDefault(); setError(''); setBusy(true);
     const id = form.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');

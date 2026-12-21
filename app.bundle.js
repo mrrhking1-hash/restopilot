@@ -45324,9 +45324,24 @@ ${xrefOffset}
     const [busy, setBusy] = (0, import_react3.useState)(false);
     const [error, setError] = (0, import_react3.useState)("");
     const [form, setForm] = (0, import_react3.useState)({ id: "", name: "", email: "", plan: "Essentiel" });
-    (0, import_react3.useEffect)(() => onSnapshot(collection(db, "platform", "directory", "restaurants"), (snap) => {
-      setRestaurants(snap.docs.map((item) => ({ id: item.id, ...item.data() })).sort((a, b2) => String(a.name).localeCompare(String(b2.name), "fr")));
-    }, (e2) => setError("Chargement impossible : " + e2.message)), []);
+    (0, import_react3.useEffect)(() => {
+      const directory = collection(db, "platform", "directory", "restaurants");
+      const stop = onSnapshot(directory, (snap) => {
+        setRestaurants(snap.docs.map((item) => ({ id: item.id, ...item.data() })).sort((a, b2) => String(a.name).localeCompare(String(b2.name), "fr")));
+        if (!snap.docs.some((item) => item.id === "restopilot")) {
+          const settings = loadSettings();
+          setDoc(Ye(db, "platform", "directory", "restaurants", "restopilot"), {
+            name: settings.restaurantName || "RestoPilot",
+            email: "",
+            plan: "Essentiel",
+            status: "actif",
+            updatedAt: serverTimestamp(),
+            migratedFromExistingApp: true
+          }, { merge: true }).catch((e2) => setError("Import du restaurant existant impossible : " + e2.message));
+        }
+      }, (e2) => setError("Chargement impossible : " + e2.message));
+      return stop;
+    }, []);
     const save = async (event) => {
       event.preventDefault();
       setError("");
