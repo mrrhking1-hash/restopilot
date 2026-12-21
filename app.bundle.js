@@ -11854,7 +11854,7 @@
           };
         }
       }
-      const query = querystring({
+      const query2 = querystring({
         ...params,
         key: auth2.config.apiKey
       }).slice(1);
@@ -11880,7 +11880,7 @@
       if (auth2.emulatorConfig && isCloudWorkstation(auth2.emulatorConfig.host)) {
         fetchArgs.credentials = "include";
       }
-      return FetchProvider.fetch()(await _getFinalTarget(auth2, auth2.config.apiHost, path, query), fetchArgs);
+      return FetchProvider.fetch()(await _getFinalTarget(auth2, auth2.config.apiHost, path, query2), fetchArgs);
     });
   }
   async function _performFetchWithErrorHandling(auth2, customErrorMap, fetchFn) {
@@ -11932,8 +11932,8 @@
     }
     return serverResponse;
   }
-  async function _getFinalTarget(auth2, host, path, query) {
-    const base = `${host}${path}?${query}`;
+  async function _getFinalTarget(auth2, host, path, query2) {
+    const base = `${host}${path}?${query2}`;
     const authInternal = auth2;
     const finalTarget = authInternal.config.emulator ? _emulatorUrl(auth2.config, base) : `${auth2.config.apiScheme}://${base}`;
     if (CookieAuthProxiedEndpoints.includes(path)) {
@@ -45247,6 +45247,10 @@ ${xrefOffset}
     const [password, setPassword] = (0, import_react3.useState)("");
     const [busy, setBusy] = (0, import_react3.useState)(false);
     const [error, setError] = (0, import_react3.useState)("");
+    const [query2, setQuery2] = (0, import_react3.useState)("");
+    const [statusFilter2, setStatusFilter2] = (0, import_react3.useState)("tous");
+    const [planFilter2, setPlanFilter2] = (0, import_react3.useState)("tous");
+    const [editing2, setEditing2] = (0, import_react3.useState)(null);
     const submit = async (event) => {
       event.preventDefault();
       setError("");
@@ -45353,7 +45357,7 @@ ${xrefOffset}
         return;
       }
       try {
-        await setDoc(Ye(db, "platform", "directory", "restaurants", id), { name: form.name.trim(), email: form.email.trim(), plan: form.plan, status: "actif", updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(Ye(db, "platform", "directory", "restaurants", id), { name: form.name.trim(), email: form.email.trim(), plan: form.plan, status: "actif", createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
         setForm({ id: "", name: "", email: "", plan: "Essentiel" });
       } catch (e2) {
         setError("Enregistrement refus\xE9 : " + e2.message);
@@ -45362,10 +45366,25 @@ ${xrefOffset}
       }
     };
     const toggle = async (restaurant) => {
+      const status = restaurant.status === "suspendu" ? "actif" : "suspendu";
+      if (!window.confirm(`${status === "suspendu" ? "Suspendre" : "R\xE9activer"} \xAB ${restaurant.name} \xBB ?`)) return;
       try {
-        await setDoc(Ye(db, "platform", "directory", "restaurants", restaurant.id), { status: restaurant.status === "suspendu" ? "actif" : "suspendu", updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(Ye(db, "platform", "directory", "restaurants", restaurant.id), { status, updatedAt: serverTimestamp() }, { merge: true });
       } catch (e2) {
         setError("Mise \xE0 jour refus\xE9e : " + e2.message);
+      }
+    };
+    const updateRestaurant = async (event) => {
+      event.preventDefault();
+      setBusy(true);
+      setError("");
+      try {
+        await setDoc(Ye(db, "platform", "directory", "restaurants", editing.id), { name: editing.name.trim(), email: editing.email.trim(), plan: editing.plan, updatedAt: serverTimestamp() }, { merge: true });
+        setEditing(null);
+      } catch (e2) {
+        setError("Modification refus\xE9e : " + e2.message);
+      } finally {
+        setBusy(false);
       }
     };
     const remove = async (restaurant) => {
@@ -45376,13 +45395,16 @@ ${xrefOffset}
         setError("Suppression refus\xE9e : " + e2.message);
       }
     };
+    const visibleRestaurants = restaurants.filter((r) => `${r.name} ${r.id} ${r.email || ""}`.toLowerCase().includes(query.toLowerCase()) && (statusFilter === "tous" || (r.status || "actif") === statusFilter) && (planFilter === "tous" || (r.plan || "Essentiel") === planFilter));
+    const formatDate = (value) => value?.toDate ? value.toDate().toLocaleDateString("fr-FR") : "\u2014";
     return html`<main className="superadmin-page"><header className="superadmin-header"><div><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">CONSOLE PLATEFORME</p><h1>Gestion des restaurants</h1><p className="auth-description">Gère les établissements inscrits sur RestoPilot.</p></div><button className="btn btn-secondary" onClick=${() => {
       window.history.replaceState({}, "", window.location.pathname);
       window.location.reload();
     }}>Quitter le portail</button></header>
     <section className="superadmin-stats"><article><span>Établissements</span><strong>${restaurants.length}</strong></article><article><span>Actifs</span><strong>${restaurants.filter((r) => r.status !== "suspendu").length}</strong></article><article><span>Suspendus</span><strong>${restaurants.filter((r) => r.status === "suspendu").length}</strong></article></section>
     <section className="superadmin-card"><h2>Ajouter un restaurant</h2><form className="superadmin-form" onSubmit=${save}><label>Identifiant<input required value=${form.id} onInput=${(e2) => setForm({ ...form, id: e2.target.value })} placeholder="restaurant-kinshasa" /></label><label>Nom<input required value=${form.name} onInput=${(e2) => setForm({ ...form, name: e2.target.value })} placeholder="Le Comptoir" /></label><label>Courriel de contact<input type="email" value=${form.email} onInput=${(e2) => setForm({ ...form, email: e2.target.value })} placeholder="contact@restaurant.cd" /></label><label>Offre<select value=${form.plan} onChange=${(e2) => setForm({ ...form, plan: e2.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><button className="auth-submit" disabled=${busy}>${busy ? "Enregistrement\u2026" : "Ajouter le restaurant"}</button></form>${error ? html`<p className="auth-error" role="alert">${error}</p>` : null}</section>
-    <section className="superadmin-card"><div className="superadmin-list-head"><h2>Établissements</h2><span>${restaurants.length} au total</span></div>${restaurants.length ? html`<div className="superadmin-table-wrap"><table className="superadmin-table"><thead><tr><th>Restaurant</th><th>Contact</th><th>Offre</th><th>État</th><th>Actions</th></tr></thead><tbody>${restaurants.map((r) => html`<tr><td><strong>${r.name || r.id}</strong><small>${r.id}</small></td><td>${r.email || "\u2014"}</td><td>${r.plan || "Essentiel"}</td><td><span className=${"superadmin-status " + (r.status === "suspendu" ? "is-suspended" : "")}>${r.status || "actif"}</span></td><td><div className="superadmin-actions"><button className="btn btn-secondary" onClick=${() => toggle(r)}>${r.status === "suspendu" ? "R\xE9activer" : "Suspendre"}</button><button className="btn btn-secondary" onClick=${() => remove(r)}>Supprimer</button></div></td></tr>`)}</tbody></table></div>` : html`<p className="superadmin-empty">Aucun restaurant enregistré pour l’instant.</p>`}</section>
+    <section className="superadmin-card"><div className="superadmin-list-head"><h2>Établissements</h2><span>${visibleRestaurants.length} affiché(s) · ${restaurants.length} au total</span></div><div className="superadmin-filters"><input aria-label="Rechercher un restaurant" placeholder="Rechercher nom, identifiant ou courriel" value=${query} onInput=${(e2) => setQuery(e2.target.value)} /><select aria-label="Filtrer par état" value=${statusFilter} onChange=${(e2) => setStatusFilter(e2.target.value)}><option value="tous">Tous les états</option><option value="actif">Actifs</option><option value="suspendu">Suspendus</option></select><select aria-label="Filtrer par offre" value=${planFilter} onChange=${(e2) => setPlanFilter(e2.target.value)}><option value="tous">Toutes les offres</option><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></div>${visibleRestaurants.length ? html`<div className="superadmin-table-wrap"><table className="superadmin-table"><thead><tr><th>Restaurant</th><th>Contact</th><th>Offre</th><th>État</th><th>Créé · modifié</th><th>Actions</th></tr></thead><tbody>${visibleRestaurants.map((r) => html`<tr><td><strong>${r.name || r.id}</strong><small>${r.id}</small></td><td>${r.email || "\u2014"}</td><td>${r.plan || "Essentiel"}</td><td><span className=${"superadmin-status " + (r.status === "suspendu" ? "is-suspended" : "")}>${r.status || "actif"}</span></td><td>${formatDate(r.createdAt)} · ${formatDate(r.updatedAt)}</td><td><div className="superadmin-actions"><button className="btn btn-secondary" onClick=${() => setEditing({ id: r.id, name: r.name || "", email: r.email || "", plan: r.plan || "Essentiel" })}>Modifier</button><button className="btn btn-secondary" onClick=${() => toggle(r)}>${r.status === "suspendu" ? "R\xE9activer" : "Suspendre"}</button><button className="btn btn-secondary" onClick=${() => remove(r)}>Supprimer</button></div></td></tr>`)}</tbody></table></div>` : html`<p className="superadmin-empty">${restaurants.length ? "Aucun r\xE9sultat avec ces filtres." : "Aucun restaurant enregistr\xE9 pour l\u2019instant."}</p>`}</section>
+    ${editing ? html`<div className="modal-backdrop"><section className="superadmin-card superadmin-edit" role="dialog" aria-modal="true" aria-labelledby="superadmin-edit-title"><h2 id="superadmin-edit-title">Modifier ${editing.name}</h2><form className="superadmin-form" onSubmit=${updateRestaurant}><label>Nom<input required value=${editing.name} onInput=${(e2) => setEditing({ ...editing, name: e2.target.value })} /></label><label>Courriel<input type="email" value=${editing.email} onInput=${(e2) => setEditing({ ...editing, email: e2.target.value })} /></label><label>Offre<select value=${editing.plan} onChange=${(e2) => setEditing({ ...editing, plan: e2.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><div className="superadmin-actions"><button type="button" className="btn btn-secondary" onClick=${() => setEditing(null)}>Annuler</button><button className="auth-submit" disabled=${busy}>Enregistrer</button></div></form></section></div>` : null}
     <p className="superadmin-note">Connecté avec le compte administrateur Firebase autorisé.</p></main>`;
   }
   function App() {
@@ -48668,7 +48690,7 @@ ${xrefOffset}
     const [items, setItems] = (0, import_react3.useState)(() => loadStock());
     const [categories, setCategories] = (0, import_react3.useState)(() => loadStockCategories());
     const [categoryFilter, setCategoryFilter] = (0, import_react3.useState)("all");
-    const [editing, setEditing] = (0, import_react3.useState)(null);
+    const [editing2, setEditing2] = (0, import_react3.useState)(null);
     const [isNew, setIsNew] = (0, import_react3.useState)(false);
     const [name4, setName] = (0, import_react3.useState)("");
     const [category, setCategory] = (0, import_react3.useState)("Frais");
@@ -48682,7 +48704,7 @@ ${xrefOffset}
     const filtered = items.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()) && (categoryFilter === "all" || s.cat.toLocaleLowerCase("fr") === categoryFilter.toLocaleLowerCase("fr")));
     const criticalCount = items.filter((s) => Number(s.qty) < Number(s.min)).length;
     const openNew = () => {
-      setEditing({});
+      setEditing2({});
       setIsNew(true);
       setName("");
       setCategory("Frais");
@@ -48692,7 +48714,7 @@ ${xrefOffset}
       setError("");
     };
     const openEdit = (s) => {
-      setEditing(s);
+      setEditing2(s);
       setIsNew(false);
       setName(s.name);
       setCategory(s.cat);
@@ -48741,23 +48763,23 @@ ${xrefOffset}
         setError("V\xE9rifiez le nom, la cat\xE9gorie, les quantit\xE9s et l\u2019unit\xE9.");
         return;
       }
-      const item = { id: isNew ? "s" + Date.now() : editing.id, name: cleanName, cat: cleanCategory, qty: amount, unit: unit.trim(), min: threshold, status: amount < threshold ? amount <= threshold / 2 ? "critical" : "low" : "ok" };
-      const next = isNew ? [...items, item] : items.map((s) => s.id === editing.id ? item : s);
+      const item = { id: isNew ? "s" + Date.now() : editing2.id, name: cleanName, cat: cleanCategory, qty: amount, unit: unit.trim(), min: threshold, status: amount < threshold ? amount <= threshold / 2 ? "critical" : "low" : "ok" };
+      const next = isNew ? [...items, item] : items.map((s) => s.id === editing2.id ? item : s);
       const nextCategories = uniqueCategoryNames([...categories, cleanCategory]);
       setCategories(nextCategories);
       saveStockCategories(nextCategories);
       setItems(next);
       saveStock(next);
-      setEditing(null);
+      setEditing2(null);
       setError("");
       showToast(isNew ? "Article de stock ajout\xE9." : "Stock mis \xE0 jour.", "success", { title: "Validation" });
     };
     const deleteItem = () => {
-      if (!editing || !window.confirm("Supprimer l\u2019article de stock \xAB " + editing.name + " \xBB ?")) return;
-      const next = items.filter((s) => s.id !== editing.id);
+      if (!editing2 || !window.confirm("Supprimer l\u2019article de stock \xAB " + editing2.name + " \xBB ?")) return;
+      const next = items.filter((s) => s.id !== editing2.id);
       setItems(next);
       saveStock(next);
-      setEditing(null);
+      setEditing2(null);
       showToast("Article de stock supprim\xE9.", "success", { title: "Validation" });
     };
     const stockPill = (s) => {
@@ -48844,9 +48866,9 @@ ${xrefOffset}
           </div>
         </div>
       </div>
-      <div className=${"modal-overlay " + (editing ? "is-open" : "")} onClick=${() => setEditing(null)} aria-hidden=${!editing}></div>
-      <div className=${"modal " + (editing ? "is-open" : "")} role="dialog" aria-modal="true" aria-hidden=${!editing} aria-label=${isNew ? "Ajouter un article de stock" : "Modifier un article de stock"}>
-        ${editing ? html`<div className="modal-card"><div className="modal-head"><div><h3 className="panel-title">${isNew ? "Ajouter un article" : "Modifier le stock"}</h3><p className="panel-sub">Le statut est calculé à partir du seuil minimum.</p></div><button className="icon-btn" onClick=${() => setEditing(null)} aria-label="Fermer"><${Icon2} icon=${X2} size=${20} /></button></div><div className="modal-body"><form onSubmit=${saveItem}><div className="field"><label className="field-label" htmlFor="stock-name">Nom de l’article</label><input className="input" id="stock-name" value=${name4} onInput=${(e2) => setName(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-cat">Catégorie</label><select className="input" id="stock-cat" value=${category} onChange=${(e2) => setCategory(e2.target.value)}>${categories.map((value) => html`<option key=${value} value=${value}>${value}</option>`)}</select></div><div className="field"><label className="field-label" htmlFor="stock-qty">Quantité actuelle</label><input className="input" id="stock-qty" type="number" min="0" step="0.1" value=${qty} onInput=${(e2) => setQty(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-unit">Unité</label><input className="input" id="stock-unit" value=${unit} onInput=${(e2) => setUnit(e2.target.value)} placeholder="kg, L, pcs" /></div><div className="field"><label className="field-label" htmlFor="stock-min">Seuil minimum</label><input className="input" id="stock-min" type="number" min="0" step="0.1" value=${min} onInput=${(e2) => setMin(e2.target.value)} /></div>${error ? html`<p className="form-error">${error}</p>` : null}<div className="form-actions">${!isNew ? html`<button className="btn btn-danger" type="button" onClick=${deleteItem}>Supprimer</button>` : null}<button className="btn btn-secondary" type="button" onClick=${() => setEditing(null)}>Annuler</button><button className="btn btn-primary" type="submit">Enregistrer</button></div></form></div></div>` : null}
+      <div className=${"modal-overlay " + (editing2 ? "is-open" : "")} onClick=${() => setEditing2(null)} aria-hidden=${!editing2}></div>
+      <div className=${"modal " + (editing2 ? "is-open" : "")} role="dialog" aria-modal="true" aria-hidden=${!editing2} aria-label=${isNew ? "Ajouter un article de stock" : "Modifier un article de stock"}>
+        ${editing2 ? html`<div className="modal-card"><div className="modal-head"><div><h3 className="panel-title">${isNew ? "Ajouter un article" : "Modifier le stock"}</h3><p className="panel-sub">Le statut est calculé à partir du seuil minimum.</p></div><button className="icon-btn" onClick=${() => setEditing2(null)} aria-label="Fermer"><${Icon2} icon=${X2} size=${20} /></button></div><div className="modal-body"><form onSubmit=${saveItem}><div className="field"><label className="field-label" htmlFor="stock-name">Nom de l’article</label><input className="input" id="stock-name" value=${name4} onInput=${(e2) => setName(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-cat">Catégorie</label><select className="input" id="stock-cat" value=${category} onChange=${(e2) => setCategory(e2.target.value)}>${categories.map((value) => html`<option key=${value} value=${value}>${value}</option>`)}</select></div><div className="field"><label className="field-label" htmlFor="stock-qty">Quantité actuelle</label><input className="input" id="stock-qty" type="number" min="0" step="0.1" value=${qty} onInput=${(e2) => setQty(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-unit">Unité</label><input className="input" id="stock-unit" value=${unit} onInput=${(e2) => setUnit(e2.target.value)} placeholder="kg, L, pcs" /></div><div className="field"><label className="field-label" htmlFor="stock-min">Seuil minimum</label><input className="input" id="stock-min" type="number" min="0" step="0.1" value=${min} onInput=${(e2) => setMin(e2.target.value)} /></div>${error ? html`<p className="form-error">${error}</p>` : null}<div className="form-actions">${!isNew ? html`<button className="btn btn-danger" type="button" onClick=${deleteItem}>Supprimer</button>` : null}<button className="btn btn-secondary" type="button" onClick=${() => setEditing2(null)}>Annuler</button><button className="btn btn-primary" type="submit">Enregistrer</button></div></form></div></div>` : null}
       </div>
       <div className=${"modal-overlay " + (addingCategory ? "is-open" : "")} onClick=${() => setAddingCategory(false)} aria-hidden=${!addingCategory}></div>
       <div className=${"modal " + (addingCategory ? "is-open" : "")} role="dialog" aria-modal="true" aria-hidden=${!addingCategory} aria-label="Ajouter une catégorie de stock">
