@@ -7301,13 +7301,13 @@
         3532,
         3706
       ];
-      exports.getSymbolSize = function getSymbolSize(version4) {
-        if (!version4) throw new Error('"version" cannot be null or undefined');
-        if (version4 < 1 || version4 > 40) throw new Error('"version" should be in range from 1 to 40');
-        return version4 * 4 + 17;
+      exports.getSymbolSize = function getSymbolSize(version5) {
+        if (!version5) throw new Error('"version" cannot be null or undefined');
+        if (version5 < 1 || version5 > 40) throw new Error('"version" should be in range from 1 to 40');
+        return version5 * 4 + 17;
       };
-      exports.getSymbolTotalCodewords = function getSymbolTotalCodewords(version4) {
-        return CODEWORDS_COUNT[version4];
+      exports.getSymbolTotalCodewords = function getSymbolTotalCodewords(version5) {
+        return CODEWORDS_COUNT[version5];
       };
       exports.getBCHDigit = function(data) {
         let digit = 0;
@@ -7361,7 +7361,7 @@
             throw new Error("Unknown EC Level: " + string);
         }
       }
-      exports.isValid = function isValid(level) {
+      exports.isValid = function isValid2(level) {
         return level && typeof level.bit !== "undefined" && level.bit >= 0 && level.bit < 4;
       };
       exports.from = function from(value, defaultValue) {
@@ -7445,10 +7445,10 @@
   var require_alignment_pattern = __commonJS({
     "node_modules/qrcode/lib/core/alignment-pattern.js"(exports) {
       var getSymbolSize = require_utils().getSymbolSize;
-      exports.getRowColCoords = function getRowColCoords(version4) {
-        if (version4 === 1) return [];
-        const posCount = Math.floor(version4 / 7) + 2;
-        const size = getSymbolSize(version4);
+      exports.getRowColCoords = function getRowColCoords(version5) {
+        if (version5 === 1) return [];
+        const posCount = Math.floor(version5 / 7) + 2;
+        const size = getSymbolSize(version5);
         const intervals = size === 145 ? 26 : Math.ceil((size - 13) / (2 * posCount - 2)) * 2;
         const positions = [size - 7];
         for (let i2 = 1; i2 < posCount - 1; i2++) {
@@ -7457,9 +7457,9 @@
         positions.push(6);
         return positions.reverse();
       };
-      exports.getPositions = function getPositions(version4) {
+      exports.getPositions = function getPositions(version5) {
         const coords = [];
-        const pos = exports.getRowColCoords(version4);
+        const pos = exports.getRowColCoords(version5);
         const posLength = pos.length;
         for (let i2 = 0; i2 < posLength; i2++) {
           for (let j = 0; j < posLength; j++) {
@@ -7481,8 +7481,8 @@
     "node_modules/qrcode/lib/core/finder-pattern.js"(exports) {
       var getSymbolSize = require_utils().getSymbolSize;
       var FINDER_PATTERN_SIZE = 7;
-      exports.getPositions = function getPositions(version4) {
-        const size = getSymbolSize(version4);
+      exports.getPositions = function getPositions(version5) {
+        const size = getSymbolSize(version5);
         return [
           // top-left
           [0, 0],
@@ -7514,7 +7514,7 @@
         N3: 40,
         N4: 10
       };
-      exports.isValid = function isValid(mask) {
+      exports.isValid = function isValid2(mask) {
         return mask != null && mask !== "" && !isNaN(mask) && mask >= 0 && mask <= 7;
       };
       exports.from = function from(value) {
@@ -7967,30 +7967,30 @@
         2040,
         2430
       ];
-      exports.getBlocksCount = function getBlocksCount(version4, errorCorrectionLevel) {
+      exports.getBlocksCount = function getBlocksCount(version5, errorCorrectionLevel) {
         switch (errorCorrectionLevel) {
           case ECLevel.L:
-            return EC_BLOCKS_TABLE[(version4 - 1) * 4 + 0];
+            return EC_BLOCKS_TABLE[(version5 - 1) * 4 + 0];
           case ECLevel.M:
-            return EC_BLOCKS_TABLE[(version4 - 1) * 4 + 1];
+            return EC_BLOCKS_TABLE[(version5 - 1) * 4 + 1];
           case ECLevel.Q:
-            return EC_BLOCKS_TABLE[(version4 - 1) * 4 + 2];
+            return EC_BLOCKS_TABLE[(version5 - 1) * 4 + 2];
           case ECLevel.H:
-            return EC_BLOCKS_TABLE[(version4 - 1) * 4 + 3];
+            return EC_BLOCKS_TABLE[(version5 - 1) * 4 + 3];
           default:
             return void 0;
         }
       };
-      exports.getTotalCodewordsCount = function getTotalCodewordsCount(version4, errorCorrectionLevel) {
+      exports.getTotalCodewordsCount = function getTotalCodewordsCount(version5, errorCorrectionLevel) {
         switch (errorCorrectionLevel) {
           case ECLevel.L:
-            return EC_CODEWORDS_TABLE[(version4 - 1) * 4 + 0];
+            return EC_CODEWORDS_TABLE[(version5 - 1) * 4 + 0];
           case ECLevel.M:
-            return EC_CODEWORDS_TABLE[(version4 - 1) * 4 + 1];
+            return EC_CODEWORDS_TABLE[(version5 - 1) * 4 + 1];
           case ECLevel.Q:
-            return EC_CODEWORDS_TABLE[(version4 - 1) * 4 + 2];
+            return EC_CODEWORDS_TABLE[(version5 - 1) * 4 + 2];
           case ECLevel.H:
-            return EC_CODEWORDS_TABLE[(version4 - 1) * 4 + 3];
+            return EC_CODEWORDS_TABLE[(version5 - 1) * 4 + 3];
           default:
             return void 0;
         }
@@ -8076,7 +8076,7 @@
         this.degree = degree;
         if (this.degree) this.initialize(this.degree);
       }
-      ReedSolomonEncoder.prototype.initialize = function initialize(degree) {
+      ReedSolomonEncoder.prototype.initialize = function initialize2(degree) {
         this.degree = degree;
         this.genPoly = Polynomial.generateECPolynomial(this.degree);
       };
@@ -8102,8 +8102,8 @@
   // node_modules/qrcode/lib/core/version-check.js
   var require_version_check = __commonJS({
     "node_modules/qrcode/lib/core/version-check.js"(exports) {
-      exports.isValid = function isValid(version4) {
-        return !isNaN(version4) && version4 >= 1 && version4 <= 40;
+      exports.isValid = function isValid2(version5) {
+        return !isNaN(version5) && version5 >= 1 && version5 <= 40;
       };
     }
   });
@@ -8164,13 +8164,13 @@
       exports.MIXED = {
         bit: -1
       };
-      exports.getCharCountIndicator = function getCharCountIndicator(mode, version4) {
+      exports.getCharCountIndicator = function getCharCountIndicator(mode, version5) {
         if (!mode.ccBits) throw new Error("Invalid mode: " + mode);
-        if (!VersionCheck.isValid(version4)) {
-          throw new Error("Invalid version: " + version4);
+        if (!VersionCheck.isValid(version5)) {
+          throw new Error("Invalid version: " + version5);
         }
-        if (version4 >= 1 && version4 < 10) return mode.ccBits[0];
-        else if (version4 < 27) return mode.ccBits[1];
+        if (version5 >= 1 && version5 < 10) return mode.ccBits[0];
+        else if (version5 < 27) return mode.ccBits[1];
         return mode.ccBits[2];
       };
       exports.getBestModeForData = function getBestModeForData(dataStr) {
@@ -8183,7 +8183,7 @@
         if (mode && mode.id) return mode.id;
         throw new Error("Invalid mode");
       };
-      exports.isValid = function isValid(mode) {
+      exports.isValid = function isValid2(mode) {
         return mode && mode.bit && mode.ccBits;
       };
       function fromString(string) {
@@ -8235,13 +8235,13 @@
         }
         return void 0;
       }
-      function getReservedBitsCount(mode, version4) {
-        return Mode.getCharCountIndicator(mode, version4) + 4;
+      function getReservedBitsCount(mode, version5) {
+        return Mode.getCharCountIndicator(mode, version5) + 4;
       }
-      function getTotalBitsFromDataArray(segments, version4) {
+      function getTotalBitsFromDataArray(segments, version5) {
         let totalBits = 0;
         segments.forEach(function(data) {
-          const reservedBits = getReservedBitsCount(data.mode, version4);
+          const reservedBits = getReservedBitsCount(data.mode, version5);
           totalBits += reservedBits + data.getBitsLength();
         });
         return totalBits;
@@ -8261,16 +8261,16 @@
         }
         return defaultValue;
       };
-      exports.getCapacity = function getCapacity(version4, errorCorrectionLevel, mode) {
-        if (!VersionCheck.isValid(version4)) {
+      exports.getCapacity = function getCapacity(version5, errorCorrectionLevel, mode) {
+        if (!VersionCheck.isValid(version5)) {
           throw new Error("Invalid QR Code version");
         }
         if (typeof mode === "undefined") mode = Mode.BYTE;
-        const totalCodewords = Utils2.getSymbolTotalCodewords(version4);
-        const ecTotalCodewords = ECCode.getTotalCodewordsCount(version4, errorCorrectionLevel);
+        const totalCodewords = Utils2.getSymbolTotalCodewords(version5);
+        const ecTotalCodewords = ECCode.getTotalCodewordsCount(version5, errorCorrectionLevel);
         const dataTotalCodewordsBits = (totalCodewords - ecTotalCodewords) * 8;
         if (mode === Mode.MIXED) return dataTotalCodewordsBits;
-        const usableBits = dataTotalCodewordsBits - getReservedBitsCount(mode, version4);
+        const usableBits = dataTotalCodewordsBits - getReservedBitsCount(mode, version5);
         switch (mode) {
           case Mode.NUMERIC:
             return Math.floor(usableBits / 10 * 3);
@@ -8299,15 +8299,15 @@
         }
         return getBestVersionForDataLength(seg.mode, seg.getLength(), ecl);
       };
-      exports.getEncodedBits = function getEncodedBits(version4) {
-        if (!VersionCheck.isValid(version4) || version4 < 7) {
+      exports.getEncodedBits = function getEncodedBits(version5) {
+        if (!VersionCheck.isValid(version5) || version5 < 7) {
           throw new Error("Invalid QR Code version");
         }
-        let d = version4 << 12;
+        let d = version5 << 12;
         while (Utils2.getBCHDigit(d) - G18_BCH >= 0) {
           d ^= G18 << Utils2.getBCHDigit(d) - G18_BCH;
         }
-        return version4 << 12 | d;
+        return version5 << 12 | d;
       };
     }
   });
@@ -8347,7 +8347,7 @@
       NumericData.prototype.getBitsLength = function getBitsLength() {
         return NumericData.getBitsLength(this.data.length);
       };
-      NumericData.prototype.write = function write(bitBuffer) {
+      NumericData.prototype.write = function write2(bitBuffer) {
         let i2, group, value;
         for (i2 = 0; i2 + 3 <= this.data.length; i2 += 3) {
           group = this.data.substr(i2, 3);
@@ -8429,7 +8429,7 @@
       AlphanumericData.prototype.getBitsLength = function getBitsLength() {
         return AlphanumericData.getBitsLength(this.data.length);
       };
-      AlphanumericData.prototype.write = function write(bitBuffer) {
+      AlphanumericData.prototype.write = function write2(bitBuffer) {
         let i2;
         for (i2 = 0; i2 + 2 <= this.data.length; i2 += 2) {
           let value = ALPHA_NUM_CHARS.indexOf(this.data[i2]) * 45;
@@ -8719,7 +8719,7 @@
         }
         return nodes;
       }
-      function buildGraph(nodes, version4) {
+      function buildGraph(nodes, version5) {
         const table = {};
         const graph = { start: {} };
         let prevNodeIds = ["start"];
@@ -8739,7 +8739,7 @@
                 table[prevNodeId].lastCount += node.length;
               } else {
                 if (table[prevNodeId]) table[prevNodeId].lastCount = node.length;
-                graph[prevNodeId][key] = getSegmentBitsLength(node.length, node.mode) + 4 + Mode.getCharCountIndicator(node.mode, version4);
+                graph[prevNodeId][key] = getSegmentBitsLength(node.length, node.mode) + 4 + Mode.getCharCountIndicator(node.mode, version5);
               }
             }
           }
@@ -8781,10 +8781,10 @@
           return acc;
         }, []);
       };
-      exports.fromString = function fromString(data, version4) {
+      exports.fromString = function fromString(data, version5) {
         const segs = getSegmentsFromString(data, Utils2.isKanjiModeEnabled());
         const nodes = buildNodes(segs);
-        const graph = buildGraph(nodes, version4);
+        const graph = buildGraph(nodes, version5);
         const path = dijkstra.find_path(graph.map, "start", "end");
         const optimizedSegs = [];
         for (let i2 = 1; i2 < path.length - 1; i2++) {
@@ -8816,9 +8816,9 @@
       var FormatInfo = require_format_info();
       var Mode = require_mode();
       var Segments = require_segments();
-      function setupFinderPattern(matrix, version4) {
+      function setupFinderPattern(matrix, version5) {
         const size = matrix.size;
-        const pos = FinderPattern.getPositions(version4);
+        const pos = FinderPattern.getPositions(version5);
         for (let i2 = 0; i2 < pos.length; i2++) {
           const row = pos[i2][0];
           const col = pos[i2][1];
@@ -8843,8 +8843,8 @@
           matrix.set(6, r, value, true);
         }
       }
-      function setupAlignmentPattern(matrix, version4) {
-        const pos = AlignmentPattern.getPositions(version4);
+      function setupAlignmentPattern(matrix, version5) {
+        const pos = AlignmentPattern.getPositions(version5);
         for (let i2 = 0; i2 < pos.length; i2++) {
           const row = pos[i2][0];
           const col = pos[i2][1];
@@ -8859,9 +8859,9 @@
           }
         }
       }
-      function setupVersionInfo(matrix, version4) {
+      function setupVersionInfo(matrix, version5) {
         const size = matrix.size;
-        const bits = Version.getEncodedBits(version4);
+        const bits = Version.getEncodedBits(version5);
         let row, col, mod;
         for (let i2 = 0; i2 < 18; i2++) {
           row = Math.floor(i2 / 3);
@@ -8926,15 +8926,15 @@
           }
         }
       }
-      function createData(version4, errorCorrectionLevel, segments) {
+      function createData(version5, errorCorrectionLevel, segments) {
         const buffer = new BitBuffer();
         segments.forEach(function(data) {
           buffer.put(data.mode.bit, 4);
-          buffer.put(data.getLength(), Mode.getCharCountIndicator(data.mode, version4));
+          buffer.put(data.getLength(), Mode.getCharCountIndicator(data.mode, version5));
           data.write(buffer);
         });
-        const totalCodewords = Utils2.getSymbolTotalCodewords(version4);
-        const ecTotalCodewords = ECCode.getTotalCodewordsCount(version4, errorCorrectionLevel);
+        const totalCodewords = Utils2.getSymbolTotalCodewords(version5);
+        const ecTotalCodewords = ECCode.getTotalCodewordsCount(version5, errorCorrectionLevel);
         const dataTotalCodewordsBits = (totalCodewords - ecTotalCodewords) * 8;
         if (buffer.getLengthInBits() + 4 <= dataTotalCodewordsBits) {
           buffer.put(0, 4);
@@ -8946,13 +8946,13 @@
         for (let i2 = 0; i2 < remainingByte; i2++) {
           buffer.put(i2 % 2 ? 17 : 236, 8);
         }
-        return createCodewords(buffer, version4, errorCorrectionLevel);
+        return createCodewords(buffer, version5, errorCorrectionLevel);
       }
-      function createCodewords(bitBuffer, version4, errorCorrectionLevel) {
-        const totalCodewords = Utils2.getSymbolTotalCodewords(version4);
-        const ecTotalCodewords = ECCode.getTotalCodewordsCount(version4, errorCorrectionLevel);
+      function createCodewords(bitBuffer, version5, errorCorrectionLevel) {
+        const totalCodewords = Utils2.getSymbolTotalCodewords(version5);
+        const ecTotalCodewords = ECCode.getTotalCodewordsCount(version5, errorCorrectionLevel);
         const dataTotalCodewords = totalCodewords - ecTotalCodewords;
-        const ecTotalBlocks = ECCode.getBlocksCount(version4, errorCorrectionLevel);
+        const ecTotalBlocks = ECCode.getBlocksCount(version5, errorCorrectionLevel);
         const blocksInGroup2 = totalCodewords % ecTotalBlocks;
         const blocksInGroup1 = ecTotalBlocks - blocksInGroup2;
         const totalCodewordsInGroup1 = Math.floor(totalCodewords / ecTotalBlocks);
@@ -8989,12 +8989,12 @@
         }
         return data;
       }
-      function createSymbol(data, version4, errorCorrectionLevel, maskPattern) {
+      function createSymbol(data, version5, errorCorrectionLevel, maskPattern) {
         let segments;
         if (Array.isArray(data)) {
           segments = Segments.fromArray(data);
         } else if (typeof data === "string") {
-          let estimatedVersion = version4;
+          let estimatedVersion = version5;
           if (!estimatedVersion) {
             const rawSegments = Segments.rawSplit(data);
             estimatedVersion = Version.getBestVersionForData(rawSegments, errorCorrectionLevel);
@@ -9007,22 +9007,22 @@
         if (!bestVersion) {
           throw new Error("The amount of data is too big to be stored in a QR Code");
         }
-        if (!version4) {
-          version4 = bestVersion;
-        } else if (version4 < bestVersion) {
+        if (!version5) {
+          version5 = bestVersion;
+        } else if (version5 < bestVersion) {
           throw new Error(
             "\nThe chosen QR Code version cannot contain this amount of data.\nMinimum version required to store current data is: " + bestVersion + ".\n"
           );
         }
-        const dataBits = createData(version4, errorCorrectionLevel, segments);
-        const moduleCount = Utils2.getSymbolSize(version4);
+        const dataBits = createData(version5, errorCorrectionLevel, segments);
+        const moduleCount = Utils2.getSymbolSize(version5);
         const modules = new BitMatrix(moduleCount);
-        setupFinderPattern(modules, version4);
+        setupFinderPattern(modules, version5);
         setupTimingPattern(modules);
-        setupAlignmentPattern(modules, version4);
+        setupAlignmentPattern(modules, version5);
         setupFormatInfo(modules, errorCorrectionLevel, 0);
-        if (version4 >= 7) {
-          setupVersionInfo(modules, version4);
+        if (version5 >= 7) {
+          setupVersionInfo(modules, version5);
         }
         setupData(modules, dataBits);
         if (isNaN(maskPattern)) {
@@ -9035,7 +9035,7 @@
         setupFormatInfo(modules, errorCorrectionLevel, maskPattern);
         return {
           modules,
-          version: version4,
+          version: version5,
           errorCorrectionLevel,
           maskPattern,
           segments
@@ -9046,17 +9046,17 @@
           throw new Error("No input text");
         }
         let errorCorrectionLevel = ECLevel.M;
-        let version4;
+        let version5;
         let mask;
         if (typeof options !== "undefined") {
           errorCorrectionLevel = ECLevel.from(options.errorCorrectionLevel, ECLevel.M);
-          version4 = Version.from(options.version);
+          version5 = Version.from(options.version);
           mask = MaskPattern.from(options.maskPattern);
           if (options.toSJISFunc) {
             Utils2.setToSJISFunction(options.toSJISFunc);
           }
         }
-        return createSymbol(data, version4, errorCorrectionLevel, mask);
+        return createSymbol(data, version5, errorCorrectionLevel, mask);
       };
     }
   });
@@ -9717,7 +9717,7 @@
     }
   };
   var getDefaultAppConfig = () => getDefaults()?.config;
-  var getExperimentalSetting = (name4) => getDefaults()?.[`_${name4}`];
+  var getExperimentalSetting = (name5) => getDefaults()?.[`_${name5}`];
   var Deferred = class {
     constructor() {
       this.reject = () => {
@@ -10140,7 +10140,21 @@
   }
   function noop() {
   }
+  var DEFAULT_INTERVAL_MILLIS = 1e3;
+  var DEFAULT_BACKOFF_FACTOR = 2;
   var MAX_VALUE_MILLIS = 4 * 60 * 60 * 1e3;
+  var RANDOM_FACTOR = 0.5;
+  function calculateBackoffMillis(backoffCount, intervalMillis = DEFAULT_INTERVAL_MILLIS, backoffFactor = DEFAULT_BACKOFF_FACTOR) {
+    const currBaseValue = intervalMillis * Math.pow(backoffFactor, backoffCount);
+    const randomWait = Math.round(
+      // A fraction of the backoff value to add/subtract.
+      // Deviation: changes multiplication order to improve readability.
+      RANDOM_FACTOR * currBaseValue * // A random float (rounded to int by Math.round above) in the range [-1, 1]. Determines
+      // if we add or subtract.
+      (Math.random() - 0.5) * 2
+    );
+    return Math.min(MAX_VALUE_MILLIS, currBaseValue + randomWait);
+  }
   function getModularInstance(service) {
     if (service && service._delegate) {
       return service._delegate;
@@ -10171,8 +10185,8 @@
      * @param instanceFactory Service factory responsible for creating the public interface
      * @param type whether the service provided by the component is public or private
      */
-    constructor(name4, instanceFactory, type) {
-      this.name = name4;
+    constructor(name5, instanceFactory, type) {
+      this.name = name5;
       this.instanceFactory = instanceFactory;
       this.type = type;
       this.multipleInstances = false;
@@ -10199,8 +10213,8 @@
   };
   var DEFAULT_ENTRY_NAME = "[DEFAULT]";
   var Provider = class {
-    constructor(name4, container) {
-      this.name = name4;
+    constructor(name5, container) {
+      this.name = name5;
       this.container = container;
       this.component = null;
       this.instances = /* @__PURE__ */ new Map();
@@ -10403,8 +10417,8 @@
     return component.instantiationMode === "EAGER";
   }
   var ComponentContainer = class {
-    constructor(name4) {
-      this.name = name4;
+    constructor(name5) {
+      this.name = name5;
       this.providers = /* @__PURE__ */ new Map();
     }
     /**
@@ -10437,12 +10451,12 @@
      * Firebase SDKs providing services should extend NameServiceMapping interface to register
      * themselves.
      */
-    getProvider(name4) {
-      if (this.providers.has(name4)) {
-        return this.providers.get(name4);
+    getProvider(name5) {
+      if (this.providers.has(name5)) {
+        return this.providers.get(name5);
       }
-      const provider = new Provider(name4, this);
-      this.providers.set(name4, provider);
+      const provider = new Provider(name5, this);
+      this.providers.set(name5, provider);
       return provider;
     }
     getProviders() {
@@ -10508,8 +10522,8 @@
      *
      * @param name The name that the logs will be associated with
      */
-    constructor(name4) {
-      this.name = name4;
+    constructor(name5) {
+      this.name = name5;
       this._logLevel = defaultLogLevel;
       this._logHandler = defaultLogHandler;
       this._userLogHandler = null;
@@ -10712,8 +10726,8 @@
   var unwrap = (value) => reverseTransformCache.get(value);
 
   // node_modules/idb/build/index.js
-  function openDB(name4, version4, { blocked, upgrade, blocking, terminated } = {}) {
-    const request = indexedDB.open(name4, version4);
+  function openDB(name5, version5, { blocked, upgrade, blocking, terminated } = {}) {
+    const request = indexedDB.open(name5, version5);
     const openPromise = wrap(request);
     if (upgrade) {
       request.addEventListener("upgradeneeded", (event) => {
@@ -10887,12 +10901,12 @@
     }
     return true;
   }
-  function _getProvider(app, name4) {
+  function _getProvider(app, name5) {
     const heartbeatController = app.container.getProvider("heartbeat").getImmediate({ optional: true });
     if (heartbeatController) {
       void heartbeatController.triggerHeartbeat();
     }
-    return app.container.getProvider(name4);
+    return app.container.getProvider(name5);
   }
   function _isFirebaseServerApp(obj) {
     if (obj === null || obj === void 0) {
@@ -11017,18 +11031,18 @@
   function initializeApp(_options, rawConfig = {}) {
     let options = _options;
     if (typeof rawConfig !== "object") {
-      const name5 = rawConfig;
-      rawConfig = { name: name5 };
+      const name6 = rawConfig;
+      rawConfig = { name: name6 };
     }
     const config = {
       name: DEFAULT_ENTRY_NAME2,
       automaticDataCollectionEnabled: true,
       ...rawConfig
     };
-    const name4 = config.name;
-    if (typeof name4 !== "string" || !name4) {
+    const name5 = config.name;
+    if (typeof name5 !== "string" || !name5) {
       throw ERROR_FACTORY.create("bad-app-name", {
-        appName: String(name4)
+        appName: String(name5)
       });
     }
     options || (options = getDefaultAppConfig());
@@ -11038,18 +11052,18 @@
         /* AppError.NO_OPTIONS */
       );
     }
-    const existingApp = _apps.get(name4);
+    const existingApp = _apps.get(name5);
     if (existingApp) {
       if (!deepEqual(options, existingApp.options)) {
         throw ERROR_FACTORY.create("duplicate-app", {
-          appName: name4,
+          appName: name5,
           mismatchedParam: "options",
           oldValue: JSON.stringify(existingApp.options),
           newValue: JSON.stringify(options)
         });
       } else if (!deepEqual(config, existingApp.config)) {
         throw ERROR_FACTORY.create("duplicate-app", {
-          appName: name4,
+          appName: name5,
           mismatchedParam: "config",
           oldValue: JSON.stringify(existingApp.config),
           newValue: JSON.stringify(config)
@@ -11058,34 +11072,34 @@
         return existingApp;
       }
     }
-    const container = new ComponentContainer(name4);
+    const container = new ComponentContainer(name5);
     for (const component of _components.values()) {
       container.addComponent(component);
     }
     const newApp = new FirebaseAppImpl(options, config, container);
-    _apps.set(name4, newApp);
+    _apps.set(name5, newApp);
     return newApp;
   }
-  function getApp(name4 = DEFAULT_ENTRY_NAME2) {
-    const app = _apps.get(name4);
-    if (!app && name4 === DEFAULT_ENTRY_NAME2 && getDefaultAppConfig()) {
+  function getApp(name5 = DEFAULT_ENTRY_NAME2) {
+    const app = _apps.get(name5);
+    if (!app && name5 === DEFAULT_ENTRY_NAME2 && getDefaultAppConfig()) {
       return initializeApp();
     }
     if (!app) {
-      throw ERROR_FACTORY.create("no-app", { appName: name4 });
+      throw ERROR_FACTORY.create("no-app", { appName: name5 });
     }
     return app;
   }
-  function registerVersion(libraryKeyOrName, version4, variant) {
+  function registerVersion(libraryKeyOrName, version5, variant) {
     let library = PLATFORM_LOG_STRING[libraryKeyOrName] ?? libraryKeyOrName;
     if (variant) {
       library += `-${variant}`;
     }
     const libraryMismatch = library.match(/\s|\//);
-    const versionMismatch = version4.match(/\s|\//);
+    const versionMismatch = version5.match(/\s|\//);
     if (libraryMismatch || versionMismatch) {
       const warning = [
-        `Unable to register library "${library}" with version "${version4}":`
+        `Unable to register library "${library}" with version "${version5}":`
       ];
       if (libraryMismatch) {
         warning.push(`library name "${library}" contains illegal characters (whitespace or "/")`);
@@ -11094,14 +11108,14 @@
         warning.push("and");
       }
       if (versionMismatch) {
-        warning.push(`version name "${version4}" contains illegal characters (whitespace or "/")`);
+        warning.push(`version name "${version5}" contains illegal characters (whitespace or "/")`);
       }
       logger.warn(warning.join(" "));
       return;
     }
     _registerComponent(new Component(
       `${library}-version`,
-      () => ({ library, version: version4 }),
+      () => ({ library, version: version5 }),
       "VERSION"
       /* ComponentType.VERSION */
     ));
@@ -11458,8 +11472,8 @@
       ...prodErrorMap(),
       [code]: message
     };
-    const factory = new ErrorFactory("auth", "Firebase", errorMap);
-    return factory.create(code, {
+    const factory2 = new ErrorFactory("auth", "Firebase", errorMap);
+    return factory2.create(code, {
       appName: auth2.name
     });
   }
@@ -11854,7 +11868,7 @@
           };
         }
       }
-      const query = querystring({
+      const query2 = querystring({
         ...params,
         key: auth2.config.apiKey
       }).slice(1);
@@ -11880,7 +11894,7 @@
       if (auth2.emulatorConfig && isCloudWorkstation(auth2.emulatorConfig.host)) {
         fetchArgs.credentials = "include";
       }
-      return FetchProvider.fetch()(await _getFinalTarget(auth2, auth2.config.apiHost, path, query), fetchArgs);
+      return FetchProvider.fetch()(await _getFinalTarget(auth2, auth2.config.apiHost, path, query2), fetchArgs);
     });
   }
   async function _performFetchWithErrorHandling(auth2, customErrorMap, fetchFn) {
@@ -11932,8 +11946,8 @@
     }
     return serverResponse;
   }
-  async function _getFinalTarget(auth2, host, path, query) {
-    const base = `${host}${path}?${query}`;
+  async function _getFinalTarget(auth2, host, path, query2) {
+    const base = `${host}${path}?${query2}`;
     const authInternal = auth2;
     const finalTarget = authInternal.config.emulator ? _emulatorUrl(auth2.config, base) : `${auth2.config.apiScheme}://${base}`;
     if (CookieAuthProxiedEndpoints.includes(path)) {
@@ -12747,9 +12761,9 @@
       this.persistence = persistence;
       this.auth = auth2;
       this.userKey = userKey;
-      const { config, name: name4 } = this.auth;
-      this.fullUserKey = _persistenceKeyName(this.userKey, config.apiKey, name4);
-      this.fullPersistenceKey = _persistenceKeyName("persistence", config.apiKey, name4);
+      const { config, name: name5 } = this.auth;
+      this.fullUserKey = _persistenceKeyName(this.userKey, config.apiKey, name5);
+      this.fullPersistenceKey = _persistenceKeyName("persistence", config.apiKey, name5);
       this.initialUser = initialUser;
       this.boundEventHandler = () => {
         Promise.resolve(auth2._onStorageEvent()).catch(() => {
@@ -15258,6 +15272,36 @@
       await authInternal._updatePasswordPolicy();
     }
   }
+  async function createUserWithEmailAndPassword(auth2, email, password) {
+    if (_isFirebaseServerApp(auth2.app)) {
+      return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth2));
+    }
+    const authInternal = _castAuth(auth2);
+    const request = {
+      returnSecureToken: true,
+      email,
+      password,
+      clientType: "CLIENT_TYPE_WEB"
+      /* RecaptchaClientType.WEB */
+    };
+    const signUpResponse = handleRecaptchaFlow(
+      authInternal,
+      request,
+      "signUpPassword",
+      signUp,
+      "EMAIL_PASSWORD_PROVIDER"
+      /* RecaptchaAuthProvider.EMAIL_PASSWORD_PROVIDER */
+    );
+    const response = await signUpResponse.catch((error) => {
+      if (error.code === `auth/${"password-does-not-meet-requirements"}`) {
+        void recachePasswordPolicy(auth2);
+      }
+      throw error;
+    });
+    const userCredential = await UserCredentialImpl._fromIdTokenResponse(authInternal, "signIn", response);
+    await authInternal._updateCurrentUser(userCredential.user);
+    return userCredential;
+  }
   function signInWithEmailAndPassword(auth2, email, password) {
     if (_isFirebaseServerApp(auth2.app)) {
       return Promise.reject(_serverAppCurrentUserOperationNotSupportedError(auth2));
@@ -15460,8 +15504,8 @@
   BrowserLocalPersistence.type = "LOCAL";
   var browserLocalPersistence = BrowserLocalPersistence;
   var POLLING_INTERVAL_MS = 1e3;
-  function getDocumentCookie(name4) {
-    const escapedName = name4.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  function getDocumentCookie(name5) {
+    const escapedName = name5.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
     const matcher = RegExp(`${escapedName}=([^;]+)`);
     return document.cookie.match(matcher)?.[1] ?? null;
   }
@@ -15504,12 +15548,12 @@
       if (!this._isAvailable()) {
         return null;
       }
-      const name4 = getCookieName(key);
+      const name5 = getCookieName(key);
       if (window.cookieStore) {
-        const cookie = await window.cookieStore.get(name4);
+        const cookie = await window.cookieStore.get(name5);
         return cookie?.value;
       }
-      return getDocumentCookie(name4);
+      return getDocumentCookie(name5);
     }
     // Log out by overriding the idToken with a sentinel value of ""
     async _remove(key) {
@@ -15520,8 +15564,8 @@
       if (!existingValue) {
         return;
       }
-      const name4 = getCookieName(key);
-      document.cookie = `${name4}=;Max-Age=34560000;Partitioned;Secure;SameSite=Strict;Path=/;Priority=High`;
+      const name5 = getCookieName(key);
+      document.cookie = `${name5}=;Max-Age=34560000;Partitioned;Secure;SameSite=Strict;Path=/;Priority=High`;
       await fetch(`/__cookies__`, { method: "DELETE" }).catch(() => void 0);
     }
     // Listen for cookie changes, both cookieStore and fallback to polling document.cookie
@@ -15529,14 +15573,14 @@
       if (!this._isAvailable()) {
         return;
       }
-      const name4 = getCookieName(key);
+      const name5 = getCookieName(key);
       if (window.cookieStore) {
         const cb = (event) => {
-          const changedCookie = event.changed.find((change) => change.name === name4);
+          const changedCookie = event.changed.find((change) => change.name === name5);
           if (changedCookie) {
             listener(changedCookie.value);
           }
-          const deletedCookie = event.deleted.find((change) => change.name === name4);
+          const deletedCookie = event.deleted.find((change) => change.name === name5);
           if (deletedCookie) {
             listener(null);
           }
@@ -15545,9 +15589,9 @@
         this.listenerUnsubscribes.set(listener, unsubscribe2);
         return window.cookieStore.addEventListener("change", cb);
       }
-      let lastValue = getDocumentCookie(name4);
+      let lastValue = getDocumentCookie(name5);
       const interval = setInterval(() => {
-        const currentValue = getDocumentCookie(name4);
+        const currentValue = getDocumentCookie(name5);
         if (currentValue !== lastValue) {
           listener(currentValue);
           lastValue = currentValue;
@@ -16119,14 +16163,14 @@
       if (this.dbPromise) {
         return this.dbPromise;
       }
-      const dbPromise2 = _openDatabase();
-      this.dbPromise = dbPromise2;
-      dbPromise2.catch(() => {
-        if (this.dbPromise === dbPromise2) {
+      const dbPromise3 = _openDatabase();
+      this.dbPromise = dbPromise3;
+      dbPromise3.catch(() => {
+        if (this.dbPromise === dbPromise3) {
           this.dbPromise = null;
         }
       });
-      return dbPromise2;
+      return dbPromise3;
     }
     async _withRetries(op, shouldContinue = () => true) {
       let numAttempts = 0;
@@ -16265,10 +16309,10 @@
       const { available } = await this._probeAvailability();
       return available;
     }
-    async _withPendingWrite(write) {
+    async _withPendingWrite(write2) {
       this.pendingWrites++;
       try {
-        return await write();
+        return await write2();
       } finally {
         this.pendingWrites--;
         if (this.pendingWrites === 0 && this.pollPendingAfterWrite) {
@@ -17502,7 +17546,7 @@
       }
     }
   };
-  function _open(auth2, url, name4, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT) {
+  function _open(auth2, url, name5, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT) {
     const top = Math.max((window.screen.availHeight - height) / 2, 0).toString();
     const left = Math.max((window.screen.availWidth - width) / 2, 0).toString();
     let target = "";
@@ -17514,8 +17558,8 @@
       left
     };
     const ua2 = getUA().toLowerCase();
-    if (name4) {
-      target = _isChromeIOS(ua2) ? TARGET_BLANK : name4;
+    if (name5) {
+      target = _isChromeIOS(ua2) ? TARGET_BLANK : name5;
     }
     if (_isFirefox(ua2)) {
       url = url || FIREFOX_EMPTY_URL;
@@ -21591,16 +21635,16 @@
       let targetLength = target.length;
       if (targetLength === 0) return fromIndex <= this.end ? fromIndex : -1;
       const firstByte = target[0];
-      let limit = this.end - targetLength;
+      let limit2 = this.end - targetLength;
       const hasNativeIndexOf = typeof source.indexOf === "function";
       let i2 = fromIndex;
-      while (i2 <= limit) {
+      while (i2 <= limit2) {
         if (hasNativeIndexOf) {
           i2 = source.indexOf(firstByte, i2);
-          if (i2 === -1 || i2 > limit) return -1;
+          if (i2 === -1 || i2 > limit2) return -1;
         } else {
-          while (i2 <= limit && source[i2] !== firstByte) i2++;
-          if (i2 > limit) return -1;
+          while (i2 <= limit2 && source[i2] !== firstByte) i2++;
+          if (i2 > limit2) return -1;
         }
         let match = true;
         for (let j = 1; j < targetLength; j++) if (source[i2 + j] !== target[j]) {
@@ -21812,7 +21856,7 @@
     getNamedGroups() {
       if (!this.hasMatch) throw new RE2JSGroupException("perhaps no match attempted");
       const result = /* @__PURE__ */ Object.create(null);
-      for (const name4 of Object.keys(this.namedGroups)) result[name4] = this.group(name4);
+      for (const name5 of Object.keys(this.namedGroups)) result[name5] = this.group(name5);
       return result;
     }
     /**
@@ -22050,9 +22094,9 @@
             res += "$<";
             i2 += 2;
           } else {
-            const name4 = replacement.substring(i2 + 2, gt2);
-            if (Object.hasOwn(this.namedGroups, name4)) {
-              const group = this.group(name4);
+            const name5 = replacement.substring(i2 + 2, gt2);
+            if (Object.hasOwn(this.namedGroups, name5)) {
+              const group = this.group(name5);
               if (group !== null) res += group;
             }
             i2 = gt2 + 1;
@@ -22164,7 +22208,7 @@
     namedGroupsObject() {
       if (!this.hasNamedGroups) return;
       const result = this.getNamedGroups();
-      for (const name4 in result) if (result[name4] === null) result[name4] = void 0;
+      for (const name5 in result) if (result[name5] === null) result[name5] = void 0;
       return result;
     }
   }, /**
@@ -22303,8 +22347,8 @@
       if (!this.denseCaps || this.denseCaps.length < needed) this.denseCaps = new Int32Array(needed);
     }
     growCaps(needed) {
-      const limit = this.densePcs.length * this.ncap;
-      const grown = new Int32Array(Math.min(limit, Math.max(needed, 2 * this.denseCaps.length)));
+      const limit2 = this.densePcs.length * this.ncap;
+      const grown = new Int32Array(Math.min(limit2, Math.max(needed, 2 * this.denseCaps.length)));
       grown.set(this.denseCaps);
       this.denseCaps = grown;
     }
@@ -25032,35 +25076,35 @@
   };
   var _a16;
   var Parser = (_a16 = class {
-    static unicodeTable(name4) {
-      if (name4 === "Any") return {
+    static unicodeTable(name5) {
+      if (name5 === "Any") return {
         tab: _a16.ANY_TABLE,
         fold: _a16.ANY_TABLE,
         sign: 1
       };
-      if (name4 === "Ascii") return {
+      if (name5 === "Ascii") return {
         tab: _a16.ASCII_TABLE,
         fold: _a16.ASCII_FOLD_TABLE,
         sign: 1
       };
-      if (name4 === "Assigned") return {
+      if (name5 === "Assigned") return {
         tab: UnicodeTables.CATEGORIES.get("Cn"),
         fold: UnicodeTables.CATEGORIES.get("Cn"),
         sign: -1
       };
-      if (name4 === "Lc") return {
+      if (name5 === "Lc") return {
         tab: UnicodeTables.CATEGORIES.get("LC"),
         fold: UnicodeTables.FOLD_CATEGORIES.get("LC"),
         sign: 1
       };
-      if (UnicodeTables.CATEGORIES.has(name4)) return {
-        tab: UnicodeTables.CATEGORIES.get(name4),
-        fold: UnicodeTables.FOLD_CATEGORIES.get(name4),
+      if (UnicodeTables.CATEGORIES.has(name5)) return {
+        tab: UnicodeTables.CATEGORIES.get(name5),
+        fold: UnicodeTables.FOLD_CATEGORIES.get(name5),
         sign: 1
       };
-      if (UnicodeTables.SCRIPTS.has(name4)) return {
-        tab: UnicodeTables.SCRIPTS.get(name4),
-        fold: UnicodeTables.FOLD_SCRIPT.get(name4),
+      if (UnicodeTables.SCRIPTS.has(name5)) return {
+        tab: UnicodeTables.SCRIPTS.get(name5),
+        fold: UnicodeTables.FOLD_SCRIPT.get(name5),
         sign: 1
       };
       return null;
@@ -25115,10 +25159,10 @@
       if (min < 0 || min > 1e3 || max === -2 || max > 1e3 || max >= 0 && min > max) throw new RE2JSSyntaxException(_a16.ERR_INVALID_REPEAT_SIZE, t2.from(start));
       return min << 16 | max & Unicode.MAX_BMP;
     }
-    static isValidCaptureName(name4) {
-      if (name4.length === 0) return false;
-      for (let i2 = 0; i2 < name4.length; i2++) {
-        const c = name4.codePointAt(i2);
+    static isValidCaptureName(name5) {
+      if (name5.length === 0) return false;
+      for (let i2 = 0; i2 < name5.length; i2++) {
+        const c = name5.codePointAt(i2);
         if (c !== Codepoint.CODES["_"] && !Utils.isalnum(c)) return false;
       }
       return true;
@@ -25833,15 +25877,15 @@
         const begin = s.charAt(2) === "P" ? 4 : 3;
         const end = s.indexOf(">");
         if (end < 0) throw new RE2JSSyntaxException(_a16.ERR_INVALID_NAMED_CAPTURE, s);
-        const name4 = s.substring(begin, end);
-        t2.skipString(name4);
+        const name5 = s.substring(begin, end);
+        t2.skipString(name5);
         t2.skip(begin + 1);
-        if (!_a16.isValidCaptureName(name4)) throw new RE2JSSyntaxException(_a16.ERR_INVALID_NAMED_CAPTURE, s.substring(0, end + 1));
+        if (!_a16.isValidCaptureName(name5)) throw new RE2JSSyntaxException(_a16.ERR_INVALID_NAMED_CAPTURE, s.substring(0, end + 1));
         const re2 = this.op(Regexp.Op.LEFT_PAREN);
         re2.cap = ++this.numCap;
-        if (this.namedGroups[name4]) throw new RE2JSSyntaxException(_a16.ERR_DUPLICATE_NAMED_CAPTURE, name4);
-        this.namedGroups[name4] = this.numCap;
-        re2.name = name4;
+        if (this.namedGroups[name5]) throw new RE2JSSyntaxException(_a16.ERR_DUPLICATE_NAMED_CAPTURE, name5);
+        this.namedGroups[name5] = this.numCap;
+        re2.name = name5;
         return;
       }
       t2.skip(2);
@@ -25970,10 +26014,10 @@
       const cls = t2.rest();
       const i2 = cls.indexOf(":]");
       if (i2 < 0) return false;
-      const name4 = cls.substring(0, i2 + 2);
-      t2.skipString(name4);
-      const g2 = POSIX_GROUPS.has(name4) ? POSIX_GROUPS.get(name4) : null;
-      if (g2 === null) throw new RE2JSSyntaxException(_a16.ERR_INVALID_CHAR_RANGE, name4);
+      const name5 = cls.substring(0, i2 + 2);
+      t2.skipString(name5);
+      const g2 = POSIX_GROUPS.has(name5) ? POSIX_GROUPS.get(name5) : null;
+      if (g2 === null) throw new RE2JSSyntaxException(_a16.ERR_INVALID_CHAR_RANGE, name5);
       cc.appendGroup(g2, (this.flags & RE2Flags.FOLD_CASE) !== 0);
       return true;
     }
@@ -25989,8 +26033,8 @@
         throw new RE2JSSyntaxException(_a16.ERR_INVALID_CHAR_RANGE, t2.rest());
       }
       c = t2.pop();
-      let name4;
-      if (c !== Codepoint.CODES["{"]) name4 = Utils.runeToString(c);
+      let name5;
+      if (c !== Codepoint.CODES["{"]) name5 = Utils.runeToString(c);
       else {
         const rest = t2.rest();
         const end = rest.indexOf("}");
@@ -25998,15 +26042,15 @@
           t2.rewindTo(startPos);
           throw new RE2JSSyntaxException(_a16.ERR_INVALID_CHAR_RANGE, t2.rest());
         }
-        name4 = rest.substring(0, end);
-        t2.skipString(name4);
+        name5 = rest.substring(0, end);
+        t2.skipString(name5);
         t2.skip(1);
       }
-      if (!(name4.length === 0) && name4.codePointAt(0) === Codepoint.CODES["^"]) {
+      if (!(name5.length === 0) && name5.codePointAt(0) === Codepoint.CODES["^"]) {
         sign = 0 - sign;
-        name4 = name4.substring(1);
+        name5 = name5.substring(1);
       }
-      const pair = _a16.unicodeTable(name4);
+      const pair = _a16.unicodeTable(name5);
       if (pair === null) throw new RE2JSSyntaxException(_a16.ERR_INVALID_CHAR_RANGE, t2.from(startPos));
       if (pair.sign < 0) sign = 0 - sign;
       const tab = pair.tab;
@@ -27176,7 +27220,7 @@
     * @param {number} [limit=0] the limit
     * @returns {string[]} the split strings
     */
-    split(input, limit = 0) {
+    split(input, limit2 = 0) {
       const m = this.matcher(input);
       const result = [];
       let emptiesSkipped = 0;
@@ -27186,9 +27230,9 @@
           last = m.end();
           continue;
         }
-        if (limit > 0 && result.length === limit - 1) break;
+        if (limit2 > 0 && result.length === limit2 - 1) break;
         if (last === m.start()) {
-          if (limit === 0) {
+          if (limit2 === 0) {
             emptiesSkipped += 1;
             last = m.end();
             continue;
@@ -27200,14 +27244,14 @@
         result.push(m.substring(last, m.start()));
         last = m.end();
       }
-      if (limit === 0 && last !== m.inputLength()) {
+      if (limit2 === 0 && last !== m.inputLength()) {
         while (emptiesSkipped > 0) {
           result.push("");
           emptiesSkipped -= 1;
         }
         result.push(m.substring(last, m.inputLength()));
       }
-      if (limit !== 0 || result.length === 0 && !(last === m.inputLength() && last > 0)) result.push(m.substring(last, m.inputLength()));
+      if (limit2 !== 0 || result.length === 0 && !(last === m.inputLength() && last > 0)) result.push(m.substring(last, m.inputLength()));
       return result;
     }
     /**
@@ -28243,6 +28287,9 @@
       }
     }
     return e2;
+  }
+  function _e(e2, t2) {
+    if (t2 <= 0) throw new J(K.INVALID_ARGUMENT, `Function ${e2}() requires a positive number, but it was: ${t2}.`);
   }
   function property(e2, t2) {
     const n2 = {
@@ -29690,6 +29737,11 @@
       t2 += e3.length + __PRIVATE_estimateByteSize(n2);
     }), t2;
   }
+  function we(e2, t2) {
+    return {
+      referenceValue: `projects/${e2.projectId}/databases/${e2.database}/documents/${t2.path.canonicalString()}`
+    };
+  }
   function __PRIVATE_isIntegerValue(e2) {
     return !!e2 && "integerValue" in e2;
   }
@@ -30690,6 +30742,14 @@
       const n2 = e2.endAt ? new Ae(e2.endAt.position, e2.endAt.inclusive) : null, r = e2.startAt ? new Ae(e2.startAt.position, e2.startAt.inclusive) : null;
       return __PRIVATE_newTarget(e2.path, e2.collectionGroup, t2, e2.filters, e2.limit, n2, r);
     }
+  }
+  function ce(e2, t2) {
+    const n2 = e2.filters.concat([t2]);
+    return new __PRIVATE_QueryImpl(e2.path, e2.collectionGroup, e2.explicitOrderBy.slice(), n2, e2.limit, e2.limitType, e2.startAt, e2.endAt);
+  }
+  function de(e2, t2) {
+    const n2 = e2.explicitOrderBy.concat([t2]);
+    return new __PRIVATE_QueryImpl(e2.path, e2.collectionGroup, n2, e2.filters.slice(), e2.limit, e2.limitType, e2.startAt, e2.endAt);
   }
   function le(e2, t2, n2) {
     return new __PRIVATE_QueryImpl(e2.path, e2.collectionGroup, e2.explicitOrderBy.slice(), e2.filters.slice(), t2, n2, e2.startAt, e2.endAt);
@@ -34006,6 +34066,9 @@ Total Duration: ${a - u}ms`);
       return e2 instanceof ___PRIVATE_ServerTimestampFieldValueImpl;
     }
   };
+  function me(e2, t2, n2, r = false) {
+    return __PRIVATE_parseData(n2, e2.createContext(r ? 4 : 3, t2));
+  }
   function __PRIVATE_parseData(e2, t2, n2) {
     if (__PRIVATE_looksLikeJsonObject(
       // Unwrap the API type from the Compat SDK. This will return the API type
@@ -42921,6 +42984,193 @@ This typically indicates that your device does not have a healthy Internet conne
   function __PRIVATE_validateHasExplicitOrderByForLimitToLast(e2) {
     if ("L" === e2.limitType && 0 === e2.explicitOrderBy.length) throw new J(K.UNIMPLEMENTED, "limitToLast() queries require specifying at least one orderBy() clause");
   }
+  var AppliableConstraint = class {
+  };
+  var QueryConstraint = class extends AppliableConstraint {
+  };
+  function query(e2, t2, ...n2) {
+    let r = [];
+    t2 instanceof AppliableConstraint && r.push(t2), r = r.concat(n2), function __PRIVATE_validateQueryConstraintArray(e3) {
+      const t3 = e3.filter((e4) => e4 instanceof QueryCompositeFilterConstraint).length, n3 = e3.filter((e4) => e4 instanceof QueryFieldFilterConstraint).length;
+      if (t3 > 1 || t3 > 0 && n3 > 0) throw new J(K.INVALID_ARGUMENT, "InvalidQuery. When using composite filters, you cannot use more than one filter at the top level. Consider nesting the multiple filters within an `and(...)` statement. For example: change `query(query, where(...), or(...))` to `query(query, and(where(...), or(...)))`.");
+    }(r);
+    for (const t3 of r) e2 = t3._apply(e2);
+    return e2;
+  }
+  var QueryFieldFilterConstraint = class _QueryFieldFilterConstraint extends QueryConstraint {
+    /**
+     * @internal
+     */
+    constructor(e2, t2, n2) {
+      super(), this._field = e2, this._op = t2, this._value = n2, /** The type of this query constraint */
+      this.type = "where";
+    }
+    static _create(e2, t2, n2) {
+      return new _QueryFieldFilterConstraint(e2, t2, n2);
+    }
+    _apply(e2) {
+      const t2 = this._parse(e2);
+      return __PRIVATE_validateNewFieldFilter(e2._query, t2), new ie(e2.firestore, e2.converter, ce(e2._query, t2));
+    }
+    _parse(e2) {
+      const t2 = da(e2.firestore), n2 = function __PRIVATE_newQueryFilter(e3, t3, n3, r, s, a, o) {
+        let i2;
+        if (
+          /**
+          * Validates the input string as a field comparison operator.
+          */
+          function __PRIVATE_validateQueryOperator(e4, t4) {
+            if ("number" == typeof e4 && isNaN(e4) && "==" !== t4 && "!=" !== t4 && "array-contains" !== t4) throw new Error("Invalid query. You can only perform '==' and '!=' comparisons on NaN.");
+            if (null === e4 && "==" !== t4 && "!=" !== t4 && "array-contains" !== t4) throw new Error("Invalid query. You can only perform '==' and '!=' comparisons on Null.");
+          }(o, a), s.isKeyField()
+        ) {
+          if ("array-contains" === a || "array-contains-any" === a) throw new J(K.INVALID_ARGUMENT, `Invalid Query. You can't perform '${a}' queries on documentId().`);
+          if ("in" === a || "not-in" === a) {
+            __PRIVATE_validateDisjunctiveFilterElements(o, a);
+            const t4 = [];
+            for (const n4 of o) t4.push(__PRIVATE_parseDocumentIdValue(r, e3, n4));
+            i2 = {
+              arrayValue: {
+                values: t4
+              }
+            };
+          } else i2 = __PRIVATE_parseDocumentIdValue(r, e3, o);
+        } else "in" !== a && "not-in" !== a && "array-contains-any" !== a || __PRIVATE_validateDisjunctiveFilterElements(o, a), i2 = me(
+          n3,
+          t3,
+          o,
+          /* allowArrays= */
+          "in" === a || "not-in" === a
+        );
+        const c = pe.create(s, a, i2);
+        return c;
+      }(e2._query, "where", t2, e2.firestore._databaseId, this._field, this._op, this._value);
+      return n2;
+    }
+  };
+  var QueryCompositeFilterConstraint = class _QueryCompositeFilterConstraint extends AppliableConstraint {
+    /**
+     * @internal
+     */
+    constructor(e2, t2) {
+      super(), this.type = e2, this._queryConstraints = t2;
+    }
+    static _create(e2, t2) {
+      return new _QueryCompositeFilterConstraint(e2, t2);
+    }
+    _parse(e2) {
+      const t2 = this._queryConstraints.map((t3) => t3._parse(e2)).filter((e3) => e3.getFilters().length > 0);
+      return 1 === t2.length ? t2[0] : oe.create(t2, this._getOperator());
+    }
+    _apply(e2) {
+      const t2 = this._parse(e2);
+      return 0 === t2.getFilters().length ? e2 : (function __PRIVATE_validateNewFilter(e3, t3) {
+        let n2 = e3;
+        const r = t3.getFlattenedFilters();
+        for (const e4 of r) __PRIVATE_validateNewFieldFilter(n2, e4), n2 = ce(n2, e4);
+      }(e2._query, t2), new ie(e2.firestore, e2.converter, ce(e2._query, t2)));
+    }
+    _getQueryConstraints() {
+      return this._queryConstraints;
+    }
+    _getOperator() {
+      return "and" === this.type ? "and" : "or";
+    }
+  };
+  var QueryOrderByConstraint = class _QueryOrderByConstraint extends QueryConstraint {
+    /**
+     * @internal
+     */
+    constructor(e2, t2) {
+      super(), this._field = e2, this._direction = t2, /** The type of this query constraint */
+      this.type = "orderBy";
+    }
+    static _create(e2, t2) {
+      return new _QueryOrderByConstraint(e2, t2);
+    }
+    _apply(e2) {
+      const t2 = function __PRIVATE_newQueryOrderBy(e3, t3, n2) {
+        if (null !== e3.startAt) throw new J(K.INVALID_ARGUMENT, "Invalid query. You must not call startAt() or startAfter() before calling orderBy().");
+        if (null !== e3.endAt) throw new J(K.INVALID_ARGUMENT, "Invalid query. You must not call endAt() or endBefore() before calling orderBy().");
+        const r = new ye(t3, n2);
+        return r;
+      }(e2._query, this._field, this._direction);
+      return new ie(e2.firestore, e2.converter, de(e2._query, t2));
+    }
+  };
+  function orderBy(e2, t2 = "asc") {
+    const n2 = t2, r = X("orderBy", e2);
+    return QueryOrderByConstraint._create(r, n2);
+  }
+  var QueryLimitConstraint = class _QueryLimitConstraint extends QueryConstraint {
+    /**
+     * @internal
+     */
+    constructor(e2, t2, n2) {
+      super(), this.type = e2, this._limit = t2, this._limitType = n2;
+    }
+    static _create(e2, t2, n2) {
+      return new _QueryLimitConstraint(e2, t2, n2);
+    }
+    _apply(e2) {
+      return new ie(e2.firestore, e2.converter, le(e2._query, this._limit, this._limitType));
+    }
+  };
+  function limit(e2) {
+    return _e("limit", e2), QueryLimitConstraint._create(
+      "limit",
+      e2,
+      "F"
+      /* LimitType.First */
+    );
+  }
+  function __PRIVATE_parseDocumentIdValue(e2, t2, n2) {
+    if ("string" == typeof (n2 = getModularInstance(n2))) {
+      if ("" === n2) throw new J(K.INVALID_ARGUMENT, "Invalid query. When querying with documentId(), you must provide a valid document ID, but it was an empty string.");
+      if (!Te(t2) && -1 !== n2.indexOf("/")) throw new J(K.INVALID_ARGUMENT, `Invalid query. When querying a collection by documentId(), you must provide a plain document ID, but '${n2}' contains a '/' character.`);
+      const r = t2.path.child(be.fromString(n2));
+      if (!Ee.isDocumentKey(r)) throw new J(K.INVALID_ARGUMENT, `Invalid query. When querying a collection group by documentId(), the value provided must result in a valid document path, but '${r}' is not because it has an odd number of segments (${r.length}).`);
+      return we(e2, new Ee(r));
+    }
+    if (n2 instanceof ta) return we(e2, n2._key);
+    throw new J(K.INVALID_ARGUMENT, `Invalid query. When querying with documentId(), you must provide a valid string or a DocumentReference, but it was: ${Pe(n2)}.`);
+  }
+  function __PRIVATE_validateDisjunctiveFilterElements(e2, t2) {
+    if (!Array.isArray(e2) || 0 === e2.length) throw new J(K.INVALID_ARGUMENT, `Invalid Query. A non-empty array is required for '${t2.toString()}' filters.`);
+  }
+  function __PRIVATE_validateNewFieldFilter(e2, t2) {
+    const n2 = function __PRIVATE_findOpInsideFilters(e3, t3) {
+      for (const n3 of e3) for (const e4 of n3.getFlattenedFilters()) if (t3.indexOf(e4.op) >= 0) return e4.op;
+      return null;
+    }(e2.filters, function __PRIVATE_conflictingOps(e3) {
+      switch (e3) {
+        case "!=":
+          return [
+            "!=",
+            "not-in"
+            /* Operator.NOT_IN */
+          ];
+        case "array-contains-any":
+        case "in":
+          return [
+            "not-in"
+            /* Operator.NOT_IN */
+          ];
+        case "not-in":
+          return [
+            "array-contains-any",
+            "in",
+            "not-in",
+            "!="
+            /* Operator.NOT_EQUAL */
+          ];
+        default:
+          return [];
+      }
+    }(t2.op));
+    if (null !== n2)
+      throw n2 === t2.op ? new J(K.INVALID_ARGUMENT, `Invalid query. You cannot use more than one '${t2.op.toString()}' filter.`) : new J(K.INVALID_ARGUMENT, `Invalid query. You cannot use '${t2.op.toString()}' filters with '${n2.toString()}' filters.`);
+  }
   function __PRIVATE_isPartialObserver(e2) {
     return function __PRIVATE_implementsAnyMethods(e3, t2) {
       if ("object" != typeof e3 || null === e3) return false;
@@ -43027,6 +43277,1470 @@ This typically indicates that your device does not have a healthy Internet conne
   var version3 = "13.5.0";
   registerVersion(name3, version3, "app");
 
+  // node_modules/@firebase/app-check/dist/esm/index.esm.js
+  var APP_CHECK_STATES = /* @__PURE__ */ new Map();
+  var DEFAULT_STATE = {
+    activated: false,
+    tokenObservers: []
+  };
+  var DEBUG_STATE = {
+    initialized: false,
+    enabled: false
+  };
+  function getStateReference(app) {
+    return APP_CHECK_STATES.get(app) || { ...DEFAULT_STATE };
+  }
+  function setInitialState(app, state) {
+    APP_CHECK_STATES.set(app, state);
+    return APP_CHECK_STATES.get(app);
+  }
+  function getDebugState() {
+    return DEBUG_STATE;
+  }
+  var BASE_ENDPOINT = "https://content-firebaseappcheck.googleapis.com/v1";
+  var EXCHANGE_RECAPTCHA_ENTERPRISE_TOKEN_METHOD = "exchangeRecaptchaEnterpriseToken";
+  var EXCHANGE_DEBUG_TOKEN_METHOD = "exchangeDebugToken";
+  var TOKEN_REFRESH_TIME = {
+    /**
+     * This is the first retrial wait after an error. This is currently
+     * 30 seconds.
+     */
+    RETRIAL_MIN_WAIT: 30 * 1e3,
+    /**
+     * This is the maximum retrial wait, currently 16 minutes.
+     */
+    RETRIAL_MAX_WAIT: 16 * 60 * 1e3
+  };
+  var EXCHANGE_TOKEN_TIMEOUT = 60 * 1e3;
+  var ONE_DAY = 24 * 60 * 60 * 1e3;
+  var Refresher = class {
+    constructor(operation, retryPolicy, getWaitDuration, lowerBound, upperBound) {
+      this.operation = operation;
+      this.retryPolicy = retryPolicy;
+      this.getWaitDuration = getWaitDuration;
+      this.lowerBound = lowerBound;
+      this.upperBound = upperBound;
+      this.generation = 0;
+      this.running = false;
+      this.timeoutId = null;
+      this.dueAt = null;
+      this.nextErrorWaitInterval = lowerBound;
+      if (lowerBound > upperBound) {
+        throw new Error("Proactive refresh lower bound greater than upper bound!");
+      }
+    }
+    start() {
+      this.stop();
+      this.nextErrorWaitInterval = this.lowerBound;
+      this.running = true;
+      this.schedule(true, this.generation);
+    }
+    stop() {
+      this.running = false;
+      this.generation++;
+      if (this.timeoutId !== null) {
+        clearTimeout(this.timeoutId);
+        this.timeoutId = null;
+      }
+      this.dueAt = null;
+    }
+    isRunning() {
+      return this.running;
+    }
+    /**
+     * If a timer is currently pending (not while an operation is in flight),
+     * cancels it and reschedules from `getWaitDuration()`, resetting error
+     * backoff. Used when a new valid token arrives while the refresher is
+     * sleeping on a stale schedule or retry timer.
+     */
+    reschedule() {
+      if (!this.running || this.timeoutId === null) {
+        return;
+      }
+      clearTimeout(this.timeoutId);
+      this.timeoutId = null;
+      this.dueAt = null;
+      this.schedule(true, this.generation);
+    }
+    /**
+     * Reconciles a pending timer against wall-clock time (fixing timer drift
+     * after full or partial OS sleep) and an optional minimum due time (for
+     * example a server throttle window). Unlike start(), keeps the error
+     * backoff, so if an overdue run fails the next wait still doubles. No-op
+     * while stopped or while an operation is actively running.
+     */
+    syncTimer(minDueAt) {
+      if (!this.running || this.timeoutId === null || this.dueAt === null) {
+        return;
+      }
+      if (minDueAt !== void 0 && minDueAt > this.dueAt) {
+        this.dueAt = minDueAt;
+      }
+      clearTimeout(this.timeoutId);
+      const remaining = this.dueAt - Date.now();
+      if (remaining <= 0) {
+        this.timeoutId = null;
+        this.dueAt = null;
+        void this.run(this.generation);
+        return;
+      }
+      const runGeneration = this.generation;
+      this.timeoutId = setTimeout(() => {
+        this.timeoutId = null;
+        this.dueAt = null;
+        void this.run(runGeneration);
+      }, remaining);
+    }
+    isCurrentRun(runGeneration) {
+      return this.running && runGeneration === this.generation;
+    }
+    schedule(hasSucceeded, runGeneration) {
+      if (!this.isCurrentRun(runGeneration)) {
+        return;
+      }
+      const waitDuration = this.getNextRun(hasSucceeded);
+      if (!this.isCurrentRun(runGeneration)) {
+        return;
+      }
+      this.dueAt = Date.now() + waitDuration;
+      this.timeoutId = setTimeout(() => {
+        this.timeoutId = null;
+        this.dueAt = null;
+        void this.run(runGeneration);
+      }, waitDuration);
+    }
+    async run(runGeneration) {
+      if (!this.isCurrentRun(runGeneration)) {
+        return;
+      }
+      try {
+        await this.operation(() => this.isCurrentRun(runGeneration));
+        this.schedule(true, runGeneration);
+      } catch (error) {
+        if (!this.isCurrentRun(runGeneration)) {
+          return;
+        }
+        if (this.retryPolicy(error)) {
+          this.schedule(false, runGeneration);
+        } else if (runGeneration === this.generation) {
+          this.stop();
+        }
+      }
+    }
+    getNextRun(hasSucceeded) {
+      if (hasSucceeded) {
+        this.nextErrorWaitInterval = this.lowerBound;
+        return this.getWaitDuration();
+      } else {
+        const currentErrorWaitInterval = this.nextErrorWaitInterval;
+        this.nextErrorWaitInterval *= 2;
+        if (this.nextErrorWaitInterval > this.upperBound) {
+          this.nextErrorWaitInterval = this.upperBound;
+        }
+        return Math.max(currentErrorWaitInterval, this.getWaitDuration(currentErrorWaitInterval));
+      }
+    }
+  };
+  var ERRORS2 = {
+    [
+      "already-initialized"
+      /* AppCheckError.ALREADY_INITIALIZED */
+    ]: "You have already called initializeAppCheck() for FirebaseApp {$appName} with different options. To avoid this error, call initializeAppCheck() with the same options as when it was originally called. This will return the already initialized instance.",
+    [
+      "use-before-activation"
+      /* AppCheckError.USE_BEFORE_ACTIVATION */
+    ]: "App Check is being used before initializeAppCheck() is called for FirebaseApp {$appName}. Call initializeAppCheck() before instantiating other Firebase services.",
+    [
+      "fetch-network-error"
+      /* AppCheckError.FETCH_NETWORK_ERROR */
+    ]: "Fetch failed to connect to a network. Check Internet connection. Original error: {$originalErrorMessage}.",
+    [
+      "fetch-parse-error"
+      /* AppCheckError.FETCH_PARSE_ERROR */
+    ]: "Fetch client could not parse response. Original error: {$originalErrorMessage}.",
+    [
+      "fetch-status-error"
+      /* AppCheckError.FETCH_STATUS_ERROR */
+    ]: "Fetch server returned an HTTP error status. HTTP status: {$httpStatus}.",
+    [
+      "storage-open"
+      /* AppCheckError.STORAGE_OPEN */
+    ]: "Error thrown when opening storage. Original error: {$originalErrorMessage}.",
+    [
+      "storage-get"
+      /* AppCheckError.STORAGE_GET */
+    ]: "Error thrown when reading from storage. Original error: {$originalErrorMessage}.",
+    [
+      "storage-set"
+      /* AppCheckError.STORAGE_WRITE */
+    ]: "Error thrown when writing to storage. Original error: {$originalErrorMessage}.",
+    [
+      "recaptcha-error"
+      /* AppCheckError.RECAPTCHA_ERROR */
+    ]: "ReCAPTCHA error.",
+    [
+      "initial-throttle"
+      /* AppCheckError.INITIAL_THROTTLE */
+    ]: `{$httpStatus} error. Attempts allowed again after {$time}`,
+    [
+      "throttled"
+      /* AppCheckError.THROTTLED */
+    ]: `Requests throttled due to previous {$httpStatus} error. Attempts allowed again after {$time}`,
+    [
+      "exchange-timeout"
+      /* AppCheckError.EXCHANGE_TIMEOUT */
+    ]: "Timed out after {$timeoutMillis} ms waiting for an App Check token.",
+    [
+      "app-deleted"
+      /* AppCheckError.APP_DELETED */
+    ]: "This App Check instance was deleted with deleteApp()."
+  };
+  var ERROR_FACTORY2 = new ErrorFactory("appCheck", "AppCheck", ERRORS2);
+  function getRecaptcha(isEnterprise2 = false) {
+    const recaptcha = isEnterprise2 ? self.grecaptcha?.enterprise : self.grecaptcha;
+    return typeof recaptcha?.ready === "function" ? recaptcha : void 0;
+  }
+  function isRecaptchaClientLoaded(grecaptcha) {
+    return typeof grecaptcha?.render === "function" && typeof grecaptcha?.execute === "function";
+  }
+  function ensureActivated(app) {
+    if (!getStateReference(app).activated) {
+      throw ERROR_FACTORY2.create("use-before-activation", {
+        appName: app.name
+      });
+    }
+  }
+  function exchangeTimeoutError() {
+    return ERROR_FACTORY2.create("exchange-timeout", {
+      timeoutMillis: EXCHANGE_TOKEN_TIMEOUT
+    });
+  }
+  function throwIfGivenUp(signal) {
+    if (signal?.aborted) {
+      throw exchangeTimeoutError();
+    }
+  }
+  function getDefaultEnv() {
+    return {
+      document: typeof document !== "undefined" ? document : void 0,
+      navigator: typeof navigator !== "undefined" ? navigator : void 0,
+      window: typeof window !== "undefined" ? window : void 0,
+      self: typeof self !== "undefined" ? self : void 0,
+      location: typeof location !== "undefined" ? location : void 0,
+      isBrowserExtension: isBrowserExtension()
+    };
+  }
+  function canTrustOnLine(env) {
+    const protocol = env.location?.protocol;
+    return protocol === "http:" || protocol === "https:" || !!env.isBrowserExtension || !!env.navigator && "connection" in env.navigator;
+  }
+  function isTabHidden(env = getDefaultEnv()) {
+    return env.document?.visibilityState === "hidden";
+  }
+  function isOffline(env = getDefaultEnv()) {
+    return env.navigator?.onLine === false && canTrustOnLine(env);
+  }
+  function isHiddenOrOffline(env = getDefaultEnv()) {
+    return isTabHidden(env) || isOffline(env);
+  }
+  function getNetworkEventTarget(env) {
+    if (env.window && typeof env.window.addEventListener === "function" && typeof env.window.removeEventListener === "function") {
+      return env.window;
+    }
+    if (env.self && typeof env.self.addEventListener === "function" && typeof env.self.removeEventListener === "function") {
+      return env.self;
+    }
+    return void 0;
+  }
+  function subscribeVisibilityAndNetworkChanges(onChange, env = getDefaultEnv()) {
+    const cleanups = [];
+    if (env.document && typeof env.document.addEventListener === "function" && typeof env.document.removeEventListener === "function") {
+      const doc = env.document;
+      doc.addEventListener("visibilitychange", onChange);
+      cleanups.push(() => {
+        doc.removeEventListener("visibilitychange", onChange);
+      });
+    }
+    const networkTarget = getNetworkEventTarget(env);
+    if (networkTarget) {
+      networkTarget.addEventListener("online", onChange);
+      networkTarget.addEventListener("offline", onChange);
+      cleanups.push(() => {
+        networkTarget.removeEventListener("online", onChange);
+        networkTarget.removeEventListener("offline", onChange);
+      });
+    }
+    return () => {
+      for (const cleanup of cleanups) {
+        cleanup();
+      }
+    };
+  }
+  function getDurationString(durationInMillis) {
+    const totalSeconds = Math.round(durationInMillis / 1e3);
+    const days = Math.floor(totalSeconds / (3600 * 24));
+    const hours = Math.floor((totalSeconds - days * 3600 * 24) / 3600);
+    const minutes = Math.floor((totalSeconds - days * 3600 * 24 - hours * 3600) / 60);
+    const seconds = totalSeconds - days * 3600 * 24 - hours * 3600 - minutes * 60;
+    let result = "";
+    if (days) {
+      result += pad(days) + "d:";
+    }
+    if (hours) {
+      result += pad(hours) + "h:";
+    }
+    result += pad(minutes) + "m:" + pad(seconds) + "s";
+    return result;
+  }
+  function pad(value) {
+    if (value === 0) {
+      return "00";
+    }
+    return value >= 10 ? value.toString() : "0" + value;
+  }
+  async function exchangeToken({ url, body }, heartbeatServiceProvider, signal) {
+    const headers = {
+      "Content-Type": "application/json"
+    };
+    const heartbeatService = heartbeatServiceProvider.getImmediate({
+      optional: true
+    });
+    if (heartbeatService) {
+      const heartbeatsHeader = await heartbeatService.getHeartbeatsHeader();
+      if (heartbeatsHeader) {
+        headers["X-Firebase-Client"] = heartbeatsHeader;
+      }
+    }
+    const options = {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers,
+      signal
+    };
+    throwIfGivenUp(signal);
+    let response;
+    try {
+      response = await fetch(url, options);
+    } catch (originalError) {
+      throw ERROR_FACTORY2.create("fetch-network-error", {
+        originalErrorMessage: originalError?.message
+      });
+    }
+    if (response.status !== 200) {
+      throw ERROR_FACTORY2.create("fetch-status-error", {
+        httpStatus: response.status
+      });
+    }
+    let responseBody;
+    try {
+      responseBody = await response.json();
+    } catch (originalError) {
+      throw ERROR_FACTORY2.create("fetch-parse-error", {
+        originalErrorMessage: originalError?.message
+      });
+    }
+    const match = responseBody.ttl.match(/^([\d.]+)(s)$/);
+    if (!match || !match[2] || isNaN(Number(match[1]))) {
+      throw ERROR_FACTORY2.create("fetch-parse-error", {
+        originalErrorMessage: `ttl field (timeToLive) is not in standard Protobuf Duration format: ${responseBody.ttl}`
+      });
+    }
+    const timeToLiveAsNumber = Number(match[1]) * 1e3;
+    const now = Date.now();
+    return {
+      token: responseBody.token,
+      expireTimeMillis: now + timeToLiveAsNumber,
+      issuedAtTimeMillis: now
+    };
+  }
+  function getExchangeRecaptchaEnterpriseTokenRequest(app, reCAPTCHAToken) {
+    const { projectId, appId, apiKey } = app.options;
+    return {
+      url: `${BASE_ENDPOINT}/projects/${projectId}/apps/${appId}:${EXCHANGE_RECAPTCHA_ENTERPRISE_TOKEN_METHOD}?key=${apiKey}`,
+      body: {
+        "recaptcha_enterprise_token": reCAPTCHAToken
+      }
+    };
+  }
+  function getExchangeDebugTokenRequest(app, debugToken) {
+    const { projectId, appId, apiKey } = app.options;
+    return {
+      url: `${BASE_ENDPOINT}/projects/${projectId}/apps/${appId}:${EXCHANGE_DEBUG_TOKEN_METHOD}?key=${apiKey}`,
+      body: {
+        // eslint-disable-next-line
+        debug_token: debugToken
+      }
+    };
+  }
+  var DB_NAME3 = "firebase-app-check-database";
+  var DB_VERSION3 = 1;
+  var STORE_NAME2 = "firebase-app-check-store";
+  var DEBUG_TOKEN_KEY = "debug-token";
+  var dbPromise2 = null;
+  function getDBPromise() {
+    if (dbPromise2) {
+      return dbPromise2;
+    }
+    dbPromise2 = new Promise((resolve, reject) => {
+      try {
+        const request = indexedDB.open(DB_NAME3, DB_VERSION3);
+        request.onsuccess = (event) => {
+          resolve(event.target.result);
+        };
+        request.onerror = (event) => {
+          reject(ERROR_FACTORY2.create("storage-open", {
+            originalErrorMessage: event.target.error?.message
+          }));
+        };
+        request.onupgradeneeded = (event) => {
+          const db2 = event.target.result;
+          switch (event.oldVersion) {
+            case 0:
+              db2.createObjectStore(STORE_NAME2, {
+                keyPath: "compositeKey"
+              });
+          }
+        };
+      } catch (e2) {
+        reject(ERROR_FACTORY2.create("storage-open", {
+          originalErrorMessage: e2?.message
+        }));
+      }
+    });
+    return dbPromise2;
+  }
+  function readTokenFromIndexedDB(app) {
+    return read(computeKey2(app));
+  }
+  function writeTokenToIndexedDB(app, token) {
+    return write(computeKey2(app), token);
+  }
+  function writeDebugTokenToIndexedDB(token) {
+    return write(DEBUG_TOKEN_KEY, token);
+  }
+  function readDebugTokenFromIndexedDB() {
+    return read(DEBUG_TOKEN_KEY);
+  }
+  async function write(key, value) {
+    const db2 = await getDBPromise();
+    const transaction = db2.transaction(STORE_NAME2, "readwrite");
+    const store = transaction.objectStore(STORE_NAME2);
+    const request = store.put({
+      compositeKey: key,
+      value
+    });
+    return new Promise((resolve, reject) => {
+      request.onsuccess = (_event) => {
+        resolve();
+      };
+      const onError = (event) => {
+        reject(ERROR_FACTORY2.create("storage-set", {
+          originalErrorMessage: event.target.error?.message
+        }));
+      };
+      transaction.onerror = onError;
+      transaction.onabort = onError;
+    });
+  }
+  async function read(key) {
+    const db2 = await getDBPromise();
+    const transaction = db2.transaction(STORE_NAME2, "readonly");
+    const store = transaction.objectStore(STORE_NAME2);
+    const request = store.get(key);
+    return new Promise((resolve, reject) => {
+      request.onsuccess = (event) => {
+        const result = event.target.result;
+        if (result) {
+          resolve(result.value);
+        } else {
+          resolve(void 0);
+        }
+      };
+      const onError = (event) => {
+        reject(ERROR_FACTORY2.create("storage-get", {
+          originalErrorMessage: event.target.error?.message
+        }));
+      };
+      transaction.onerror = onError;
+      transaction.onabort = onError;
+    });
+  }
+  function computeKey2(app) {
+    return `${app.options.appId}-${app.name}`;
+  }
+  var logger2 = new Logger("@firebase/app-check");
+  async function readTokenFromStorage(app) {
+    if (isIndexedDBAvailable()) {
+      let token = void 0;
+      try {
+        token = await readTokenFromIndexedDB(app);
+      } catch (e2) {
+        logger2.warn(`Failed to read token from IndexedDB. Error: ${e2}`);
+      }
+      return token;
+    }
+    return void 0;
+  }
+  function writeTokenToStorage(app, token) {
+    if (isIndexedDBAvailable()) {
+      return writeTokenToIndexedDB(app, token).catch((e2) => {
+        logger2.warn(`Failed to write token to IndexedDB. Error: ${e2}`);
+      });
+    }
+    return Promise.resolve();
+  }
+  async function readOrCreateDebugTokenFromStorage(app) {
+    let existingDebugToken = void 0;
+    try {
+      existingDebugToken = await readDebugTokenFromIndexedDB();
+    } catch (_e2) {
+    }
+    if (!existingDebugToken) {
+      const newToken = crypto.randomUUID();
+      let message = `To use this token for app debugging, register it with your project.
+
+Firebase App Check debug token: ${newToken}
+
+`;
+      const appId = app?.options.appId;
+      const projectId = app?.options.projectId;
+      if (projectId && appId) {
+        message += `You can do so in the Firebase Console:
+https://console.firebase.google.com/project/${projectId}/appcheck/apps?selectedAppId=${appId}
+
+Or using the Firebase CLI:
+firebase appcheck:debugtokens:create ${newToken} --project ${projectId} --app ${appId}
+
+`;
+      } else {
+        message += `You will need to add it to your app's App Check settings in the Firebase Console for it to work.
+
+`;
+      }
+      message += `Note: To keep your project secure, please revoke and delete this token using the
+Firebase Console or the CLI (\`firebase appcheck:debugtokens:delete\`) when you finish debugging.
+
+Warning: This debug token is a secret and should not be shared or uploaded to source code.
+
+Debug Token Guide: https://firebase.google.com/docs/app-check/web/debug-provider
+Firebase CLI install instructions: https://firebase.google.com/docs/cli
+`;
+      console.log(message);
+      writeDebugTokenToIndexedDB(newToken).catch((e2) => logger2.warn(`Failed to persist debug token to IndexedDB. Error: ${e2}`));
+      return newToken;
+    } else {
+      return existingDebugToken;
+    }
+  }
+  function isDebugMode() {
+    const debugState = getDebugState();
+    return debugState.enabled;
+  }
+  async function getDebugToken() {
+    const state = getDebugState();
+    if (state.enabled && state.token) {
+      return state.token.promise;
+    } else {
+      throw Error(`
+            Can't get debug token in production mode.
+        `);
+    }
+  }
+  function initializeDebugMode(app) {
+    const globals = getGlobal();
+    const debugState = getDebugState();
+    debugState.initialized = true;
+    if (typeof globals.FIREBASE_APPCHECK_DEBUG_TOKEN !== "string" && globals.FIREBASE_APPCHECK_DEBUG_TOKEN !== true) {
+      return;
+    }
+    debugState.enabled = true;
+    const deferredToken = new Deferred();
+    debugState.token = deferredToken;
+    if (typeof globals.FIREBASE_APPCHECK_DEBUG_TOKEN === "string") {
+      deferredToken.resolve(globals.FIREBASE_APPCHECK_DEBUG_TOKEN);
+    } else {
+      deferredToken.resolve(readOrCreateDebugTokenFromStorage(app));
+    }
+  }
+  var defaultTokenErrorData = { error: "UNKNOWN_ERROR" };
+  function formatDummyToken(tokenErrorData) {
+    return base64.encodeString(
+      JSON.stringify(tokenErrorData),
+      /* webSafe= */
+      false
+    );
+  }
+  function updateToken(app, token, { fromExchange }) {
+    const state = getStateReference(app);
+    if (state.deleted) {
+      return;
+    }
+    state.token = token;
+    state.wasLastFailureWhenHiddenOrOffline = false;
+    if (fromExchange) {
+      state.allowRequestsAfter = void 0;
+    }
+    notifyTokenListeners(app, { token: token.token });
+    state.tokenRefresher?.reschedule();
+  }
+  function getThrottleInfo(error) {
+    if (error instanceof FirebaseError && (error.code === `appCheck/${"throttled"}` || error.code === `appCheck/${"initial-throttle"}`)) {
+      const allowRequestsAfter = error.customData?.allowRequestsAfter;
+      return {
+        httpStatus: Number(error.customData?.httpStatus),
+        allowRequestsAfter: typeof allowRequestsAfter === "number" ? allowRequestsAfter : void 0
+      };
+    }
+    return void 0;
+  }
+  function isLockoutError(error) {
+    const throttle = getThrottleInfo(error);
+    return throttle !== void 0 && (throttle.httpStatus === 403 || throttle.httpStatus === 404);
+  }
+  function notifyFailure(app, error) {
+    const { token } = getStateReference(app);
+    notifyTokenListeners(app, token && isValid(token) ? { token: token.token, internalError: error } : makeDummyTokenResult(error));
+  }
+  function appDeletedError() {
+    return ERROR_FACTORY2.create(
+      "app-deleted"
+      /* AppCheckError.APP_DELETED */
+    );
+  }
+  function startExchange(appCheck, exchange) {
+    const { app } = appCheck;
+    const state = getStateReference(app);
+    const startedWhileHiddenOrOffline = isHiddenOrOffline();
+    const result = new Deferred();
+    const controller = new AbortController();
+    const clearInFlight = () => {
+      clearTimeout(timer);
+      if (state.inFlightExchange === inFlight) {
+        state.inFlightExchange = void 0;
+      }
+    };
+    const timer = setTimeout(() => {
+      clearInFlight();
+      result.reject(exchangeTimeoutError());
+      controller.abort();
+    }, EXCHANGE_TOKEN_TIMEOUT);
+    const cancel = () => {
+      clearInFlight();
+      result.reject(appDeletedError());
+      controller.abort();
+    };
+    const inFlight = {
+      promise: result.promise.catch((error) => {
+        clearInFlight();
+        if (!state.deleted) {
+          const throttle = getThrottleInfo(error);
+          if (throttle?.allowRequestsAfter !== void 0) {
+            state.allowRequestsAfter = throttle.allowRequestsAfter;
+          }
+          const isLockout = isLockoutError(error);
+          notifyFailure(app, error);
+          if (!state.deleted) {
+            if ((inFlight.onlineDuringExchange || startedWhileHiddenOrOffline && !isHiddenOrOffline()) && !isLockout && !isOffline() && state.tokenRefresher?.isRunning()) {
+              state.wasLastFailureWhenHiddenOrOffline = false;
+              state.tokenRefresher.start();
+            } else if (throttle?.allowRequestsAfter !== void 0) {
+              state.tokenRefresher?.syncTimer(throttle.allowRequestsAfter + 1);
+            }
+          }
+        }
+        throw error;
+      }).finally(clearInFlight),
+      cancel
+    };
+    state.inFlightExchange = inFlight;
+    void (async () => {
+      try {
+        const fresh = await exchange(controller.signal);
+        if (controller.signal.aborted || state.deleted) {
+          return;
+        }
+        clearInFlight();
+        const writePromise = writeTokenToStorage(app, fresh);
+        updateToken(app, fresh, { fromExchange: true });
+        if (state.deleted) {
+          result.reject(appDeletedError());
+          return;
+        }
+        const cancels = state.pendingWriteCancels ?? (state.pendingWriteCancels = /* @__PURE__ */ new Set());
+        cancels.add(cancel);
+        try {
+          await writePromise;
+        } finally {
+          cancels.delete(cancel);
+        }
+        if (controller.signal.aborted || state.deleted) {
+          result.reject(appDeletedError());
+          return;
+        }
+        result.resolve(fresh);
+      } catch (e2) {
+        result.reject(e2);
+      }
+    })();
+    return inFlight.promise;
+  }
+  async function getToken$2(appCheck, forceRefresh = false, shouldLogErrors = false) {
+    const app = appCheck.app;
+    ensureActivated(app);
+    const state = getStateReference(app);
+    if (state.deleted) {
+      return makeDummyTokenResult(appDeletedError());
+    }
+    if (state.tokenRefresher) {
+      syncTokenRefresher(appCheck);
+    }
+    let token = state.token;
+    let error = void 0;
+    if (token && !isValid(token)) {
+      state.token = void 0;
+      token = void 0;
+    }
+    if (!token && !forceRefresh) {
+      if (state.cachedTokenPromise) {
+        await state.cachedTokenPromise;
+        token = state.token && isValid(state.token) ? state.token : void 0;
+      } else if (!state.inFlightExchange) {
+        const stored = await readTokenFromStorage(app);
+        if (state.deleted) {
+          return makeDummyTokenResult(appDeletedError());
+        }
+        if (state.token && isValid(state.token)) {
+          token = state.token;
+        } else if (stored && isValid(stored)) {
+          updateToken(app, stored, { fromExchange: false });
+          token = stored;
+        }
+      }
+    }
+    if (state.deleted) {
+      return makeDummyTokenResult(appDeletedError());
+    }
+    if (!forceRefresh && token && isValid(token)) {
+      return {
+        token: token.token
+      };
+    }
+    try {
+      let exchangePromise = state.inFlightExchange?.promise;
+      if (!exchangePromise) {
+        if (isDebugMode()) {
+          const debugToken = await getDebugToken();
+          if (state.deleted) {
+            return makeDummyTokenResult(appDeletedError());
+          }
+          exchangePromise = state.inFlightExchange?.promise ?? startExchange(appCheck, (signal) => exchangeToken(getExchangeDebugTokenRequest(app, debugToken), appCheck.heartbeatServiceProvider, signal));
+        } else {
+          exchangePromise = startExchange(appCheck, (signal) => state.provider.getToken(false, signal));
+        }
+      }
+      token = await exchangePromise;
+    } catch (e2) {
+      if (e2.code === `appCheck/${"throttled"}` || e2.code === `appCheck/${"initial-throttle"}`) {
+        logger2.warn(e2.message);
+      } else if (shouldLogErrors && !state.deleted) {
+        logger2.error(e2);
+      }
+      error = e2;
+    }
+    if (state.deleted) {
+      return makeDummyTokenResult(appDeletedError());
+    }
+    if (!error && token) {
+      return { token: token.token };
+    }
+    const fallback = state.token && isValid(state.token) ? state.token : token;
+    if (fallback && isValid(fallback)) {
+      return { token: fallback.token, internalError: error };
+    }
+    return makeDummyTokenResult(error);
+  }
+  async function getLimitedUseToken$1(appCheck) {
+    const app = appCheck.app;
+    ensureActivated(app);
+    const { provider, deleted } = getStateReference(app);
+    if (deleted) {
+      throw appDeletedError();
+    }
+    if (isDebugMode()) {
+      const debugToken = await getDebugToken();
+      const request = getExchangeDebugTokenRequest(app, debugToken);
+      request.body["limited_use"] = true;
+      const { token } = await exchangeToken(request, appCheck.heartbeatServiceProvider);
+      return { token };
+    } else {
+      const { token } = await provider.getToken(
+        true
+        /* isLimitedUse */
+      );
+      return { token };
+    }
+  }
+  function addTokenListener(appCheck, type, listener, onError) {
+    const { app } = appCheck;
+    const state = getStateReference(app);
+    if (state.deleted) {
+      return;
+    }
+    const tokenObserver = {
+      next: listener,
+      error: onError,
+      type
+    };
+    state.tokenObservers = [...state.tokenObservers, tokenObserver];
+    if (state.token && isValid(state.token)) {
+      const validToken = state.token;
+      Promise.resolve().then(() => {
+        if (state.deleted || !state.tokenObservers.includes(tokenObserver)) {
+          return;
+        }
+        listener({ token: validToken.token });
+        syncTokenRefresher(appCheck);
+      }).catch(() => {
+      });
+    }
+    void Promise.resolve(state.cachedTokenPromise).then(() => syncTokenRefresher(appCheck));
+  }
+  function removeTokenListener(app, listener) {
+    const state = getStateReference(app);
+    const newObservers = state.tokenObservers.filter((tokenObserver) => tokenObserver.next !== listener);
+    if (newObservers.length === 0 && state.tokenRefresher?.isRunning()) {
+      state.tokenRefresher.stop();
+    }
+    state.tokenObservers = newObservers;
+  }
+  function registerEventListeners(appCheck) {
+    const state = getStateReference(appCheck.app);
+    if (state.deleted || state.eventListenersCleanup) {
+      return;
+    }
+    state.eventListenersCleanup = subscribeVisibilityAndNetworkChanges((event) => {
+      const currentState = getStateReference(appCheck.app);
+      const trigger = event?.type === "online" ? "online" : event?.type === "visibilitychange" && !isTabHidden() ? "visible" : void 0;
+      if (trigger === "online" && currentState.inFlightExchange) {
+        currentState.inFlightExchange.onlineDuringExchange = true;
+      }
+      if (currentState.tokenRefresher) {
+        syncTokenRefresher(appCheck, { trigger });
+      }
+    });
+  }
+  function syncTokenRefresher(appCheck, { trigger } = {}) {
+    const { app } = appCheck;
+    const state = getStateReference(app);
+    if (state.deleted) {
+      return;
+    }
+    const shouldBeActive = !!state.isTokenAutoRefreshEnabled && state.tokenObservers.length > 0;
+    if (!shouldBeActive) {
+      if (state.tokenRefresher?.isRunning()) {
+        state.tokenRefresher.stop();
+      }
+      return;
+    }
+    if (!state.tokenRefresher) {
+      state.tokenRefresher = createTokenRefresher(appCheck);
+    }
+    if (isOffline()) {
+      if (state.tokenRefresher.isRunning()) {
+        state.tokenRefresher.stop();
+      }
+      return;
+    }
+    if (!state.tokenRefresher.isRunning()) {
+      state.wasLastFailureWhenHiddenOrOffline = false;
+      state.tokenRefresher.start();
+    } else if (trigger && !state.inFlightExchange) {
+      if (trigger === "online" || state.wasLastFailureWhenHiddenOrOffline) {
+        state.wasLastFailureWhenHiddenOrOffline = false;
+        state.tokenRefresher.start();
+      } else {
+        state.tokenRefresher.syncTimer();
+      }
+    }
+  }
+  function cleanUpForDelete(app) {
+    const state = getStateReference(app);
+    state.deleted = true;
+    state.token = void 0;
+    state.cachedTokenPromise = void 0;
+    state.eventListenersCleanup?.();
+    state.eventListenersCleanup = void 0;
+    if (state.tokenRefresher?.isRunning()) {
+      state.tokenRefresher.stop();
+    }
+    state.tokenRefresher = void 0;
+    state.inFlightExchange?.cancel();
+    if (state.pendingWriteCancels) {
+      for (const cancel of [...state.pendingWriteCancels]) {
+        cancel();
+      }
+      state.pendingWriteCancels.clear();
+    }
+  }
+  function getNextRefreshTimeMillis(token) {
+    const nextRefreshTimeMillis = token.issuedAtTimeMillis + (token.expireTimeMillis - token.issuedAtTimeMillis) * 0.5 + 5 * 60 * 1e3;
+    const latestAllowableRefresh = token.expireTimeMillis - 5 * 60 * 1e3;
+    return Math.min(nextRefreshTimeMillis, latestAllowableRefresh);
+  }
+  function createTokenRefresher(appCheck) {
+    const { app } = appCheck;
+    return new Refresher(
+      // Keep in mind when this fails for any reason other than the ones
+      // for which we should retry, it will effectively stop the proactive refresh.
+      async (isCurrent) => {
+        const state = getStateReference(app);
+        const shouldStop = () => {
+          if (state.deleted || !isCurrent()) {
+            return true;
+          }
+          if (isOffline()) {
+            state.tokenRefresher?.stop();
+            return true;
+          }
+          return !!(state.token && isValid(state.token) && getNextRefreshTimeMillis(state.token) > Date.now());
+        };
+        if (shouldStop()) {
+          return;
+        }
+        if (!state.inFlightExchange) {
+          if (state.cachedTokenPromise) {
+            await state.cachedTokenPromise;
+            if (shouldStop()) {
+              return;
+            }
+          } else {
+            const tokenBeforeRead = state.token;
+            const stored = await readTokenFromStorage(app);
+            if (shouldStop()) {
+              return;
+            }
+            if (stored && isValid(stored)) {
+              const storedIsNotDue = getNextRefreshTimeMillis(stored) > Date.now();
+              if (!state.token || !isValid(state.token) || storedIsNotDue && state.token === tokenBeforeRead && stored.expireTimeMillis > state.token.expireTimeMillis) {
+                updateToken(app, stored, { fromExchange: false });
+                if (storedIsNotDue || shouldStop()) {
+                  return;
+                }
+              }
+            }
+          }
+          if (state.allowRequestsAfter !== void 0 && Date.now() <= state.allowRequestsAfter) {
+            return;
+          }
+        }
+        const result = await getToken$2(appCheck, true);
+        if (state.deleted || !isCurrent()) {
+          return;
+        }
+        const error = result.error ?? result.internalError;
+        if (error) {
+          throw error;
+        }
+      },
+      (error) => {
+        const state = getStateReference(app);
+        if (isOffline()) {
+          state.wasLastFailureWhenHiddenOrOffline = false;
+          return false;
+        }
+        state.wasLastFailureWhenHiddenOrOffline = isLockoutError(error) ? false : isTabHidden();
+        return true;
+      },
+      (nextErrorWait) => {
+        const state = getStateReference(app);
+        const throttleWait = state.allowRequestsAfter !== void 0 ? Math.max(0, state.allowRequestsAfter + 1 - Date.now()) : 0;
+        if (nextErrorWait !== void 0) {
+          return Math.max(nextErrorWait, throttleWait);
+        }
+        const normalRefreshWait = state.token ? Math.max(0, getNextRefreshTimeMillis(state.token) - Date.now()) : 0;
+        return Math.max(throttleWait, normalRefreshWait);
+      },
+      TOKEN_REFRESH_TIME.RETRIAL_MIN_WAIT,
+      TOKEN_REFRESH_TIME.RETRIAL_MAX_WAIT
+    );
+  }
+  function notifyTokenListeners(app, token) {
+    const observers = getStateReference(app).tokenObservers;
+    for (const observer of observers) {
+      try {
+        if (observer.type === "EXTERNAL" && token.error != null) {
+          observer.error(token.error);
+        } else if (observer.type === "INTERNAL" && (token.error != null || token.internalError != null)) {
+          continue;
+        } else {
+          observer.next(token);
+        }
+      } catch (e2) {
+      }
+    }
+  }
+  function isValid(token) {
+    return token.expireTimeMillis - Date.now() > 0;
+  }
+  function makeDummyTokenResult(error) {
+    return {
+      token: formatDummyToken(defaultTokenErrorData),
+      error
+    };
+  }
+  var AppCheckService = class {
+    constructor(app, heartbeatServiceProvider) {
+      this.app = app;
+      this.heartbeatServiceProvider = heartbeatServiceProvider;
+    }
+    _delete() {
+      const { tokenObservers } = getStateReference(this.app);
+      for (const tokenObserver of tokenObservers) {
+        removeTokenListener(this.app, tokenObserver.next);
+      }
+      cleanUpForDelete(this.app);
+      return Promise.resolve();
+    }
+  };
+  function factory(app, heartbeatServiceProvider) {
+    return new AppCheckService(app, heartbeatServiceProvider);
+  }
+  function internalFactory(appCheck) {
+    return {
+      getToken: (forceRefresh) => getToken$2(appCheck, forceRefresh),
+      getLimitedUseToken: () => getLimitedUseToken$1(appCheck),
+      addTokenListener: (listener) => addTokenListener(appCheck, "INTERNAL", listener),
+      removeTokenListener: (listener) => removeTokenListener(appCheck.app, listener)
+    };
+  }
+  var name4 = "@firebase/app-check";
+  var version4 = "0.14.0";
+  var RECAPTCHA_URL = "https://www.google.com/recaptcha/api.js";
+  var RECAPTCHA_ENTERPRISE_URL = "https://www.google.com/recaptcha/enterprise.js";
+  var RECAPTCHA_CLIENT_SCRIPT_ORIGIN = "https://www.gstatic.com/recaptcha/";
+  var INIT_FAIL_HANDLERS = /* @__PURE__ */ new WeakMap();
+  function initializeEnterprise(app, siteKey) {
+    return initialize(app, siteKey, true);
+  }
+  function initialize(app, siteKey, isEnterprise2, isRetry = false) {
+    const initialized = new Deferred();
+    void initialized.promise.catch(() => {
+    });
+    const state = getStateReference(app);
+    state.reCAPTCHAState = {
+      initialized,
+      siteKey,
+      isEnterprise: isEnterprise2,
+      successCount: 0,
+      errorCount: 0,
+      initFailed: false
+    };
+    let apiScript;
+    let clientScript;
+    let onClientScriptError;
+    const cleanup = () => {
+      INIT_FAIL_HANDLERS.delete(initialized);
+      if (clientScript && onClientScriptError) {
+        clientScript.removeEventListener("error", onClientScriptError);
+        onClientScriptError = void 0;
+      }
+    };
+    const fail = (removeApiScript) => {
+      cleanup();
+      if (getStateReference(app).reCAPTCHAState?.initialized === initialized) {
+        if (removeApiScript) {
+          apiScript?.remove();
+        }
+        clientScript?.remove();
+      }
+      apiScript = void 0;
+      clientScript = void 0;
+      failInitialization(app, initialized);
+    };
+    INIT_FAIL_HANDLERS.set(initialized, () => fail(true));
+    const divId = makeDiv(app);
+    const grecaptcha = getRecaptcha(isEnterprise2);
+    const canUseExisting = isRetry ? isRecaptchaClientLoaded(grecaptcha) : Boolean(grecaptcha);
+    if (!canUseExisting) {
+      const scriptUrl = isEnterprise2 ? (
+        // This param is required when we plan to render a widget explicitly.
+        RECAPTCHA_ENTERPRISE_URL + "?render=explicit"
+      ) : RECAPTCHA_URL;
+      const scriptsBefore = new Set(Array.from(document.scripts));
+      apiScript = loadReCAPTCHAScript(scriptUrl, () => {
+        if (getStateReference(app).reCAPTCHAState?.initialized !== initialized || getStateReference(app).reCAPTCHAState?.initFailed) {
+          cleanup();
+          return;
+        }
+        const loadedGrecaptcha = getRecaptcha(isEnterprise2);
+        if (!loadedGrecaptcha) {
+          fail(true);
+          return;
+        }
+        if (!isRecaptchaClientLoaded(loadedGrecaptcha)) {
+          clientScript = Array.from(document.scripts).find((script) => !scriptsBefore.has(script) && script !== apiScript && script.src.startsWith(RECAPTCHA_CLIENT_SCRIPT_ORIGIN));
+          if (clientScript) {
+            onClientScriptError = () => {
+              fail(true);
+            };
+            clientScript.addEventListener("error", onClientScriptError, {
+              once: true
+            });
+          }
+        }
+        queueWidgetRender(app, siteKey, isEnterprise2, loadedGrecaptcha, divId, initialized, cleanup, () => fail(true));
+      }, () => {
+        fail(false);
+      });
+    } else {
+      queueWidgetRender(app, siteKey, isEnterprise2, grecaptcha, divId, initialized, cleanup, () => fail(true));
+    }
+    return initialized.promise;
+  }
+  function failInitialization(app, initialized) {
+    const reCAPTCHAState = getStateReference(app).reCAPTCHAState;
+    if (reCAPTCHAState?.initialized === initialized) {
+      reCAPTCHAState.initFailed = true;
+    }
+    initialized.reject(ERROR_FACTORY2.create(
+      "recaptcha-error"
+      /* AppCheckError.RECAPTCHA_ERROR */
+    ));
+  }
+  function queueWidgetRender(app, siteKey, isEnterprise2, grecaptcha, container, initialized, onSettled, onFail) {
+    grecaptcha.ready(() => {
+      const currentState = getStateReference(app).reCAPTCHAState;
+      if (currentState?.initialized !== initialized || currentState.initFailed) {
+        return;
+      }
+      const activeGrecaptcha = isRecaptchaClientLoaded(grecaptcha) ? grecaptcha : getRecaptcha(isEnterprise2) ?? grecaptcha;
+      if (!isRecaptchaClientLoaded(activeGrecaptcha)) {
+        onFail();
+        return;
+      }
+      try {
+        renderInvisibleWidget(app, siteKey, activeGrecaptcha, container);
+        onSettled();
+        initialized.resolve(activeGrecaptcha);
+      } catch (e2) {
+        logger2.warn(`Failed to render reCAPTCHA widget: ${e2?.message || e2}`);
+        onFail();
+      }
+    });
+  }
+  function awaitWithSignal(promise, signal, onAbortCallback) {
+    if (!signal) {
+      return promise;
+    }
+    if (signal.aborted) {
+      promise.catch(() => {
+      });
+      return Promise.reject(exchangeTimeoutError());
+    }
+    return new Promise((resolve, reject) => {
+      const onAbort = () => {
+        reject(exchangeTimeoutError());
+        onAbortCallback?.();
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      promise.then((value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      }, (err) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      });
+    });
+  }
+  function makeDiv(app) {
+    const divId = `fire_app_check_${app.name}`;
+    if (!document.getElementById(divId)) {
+      const invisibleDiv = document.createElement("div");
+      invisibleDiv.id = divId;
+      invisibleDiv.style.display = "none";
+      (document.body || document.documentElement).appendChild(invisibleDiv);
+    }
+    return divId;
+  }
+  async function getToken$1(app, signal) {
+    ensureActivated(app);
+    throwIfGivenUp(signal);
+    let reCAPTCHAState = getStateReference(app).reCAPTCHAState;
+    if (reCAPTCHAState.initFailed && reCAPTCHAState.siteKey) {
+      initialize(
+        app,
+        reCAPTCHAState.siteKey,
+        !!reCAPTCHAState.isEnterprise,
+        /* isRetry= */
+        true
+      ).catch(() => {
+      });
+      reCAPTCHAState = getStateReference(app).reCAPTCHAState;
+    }
+    const initialized = reCAPTCHAState.initialized;
+    const recaptcha = await awaitWithSignal(initialized.promise, signal, () => {
+      INIT_FAIL_HANDLERS.get(initialized)?.();
+    });
+    throwIfGivenUp(signal);
+    const stateBefore = getStateReference(app).reCAPTCHAState;
+    const successCountBefore = stateBefore.successCount ?? 0;
+    const errorCountBefore = stateBefore.errorCount ?? 0;
+    const token = await awaitWithSignal(new Promise((resolve, reject) => {
+      const reCAPTCHAState2 = getStateReference(app).reCAPTCHAState;
+      recaptcha.ready(() => {
+        if (signal?.aborted) {
+          reject(exchangeTimeoutError());
+          return;
+        }
+        try {
+          recaptcha.execute(reCAPTCHAState2.widgetId, {
+            action: "fire_app_check"
+          }).then(resolve, (_e2) => {
+            reject(ERROR_FACTORY2.create(
+              "recaptcha-error"
+              /* AppCheckError.RECAPTCHA_ERROR */
+            ));
+          });
+        } catch (_e2) {
+          reject(ERROR_FACTORY2.create(
+            "recaptcha-error"
+            /* AppCheckError.RECAPTCHA_ERROR */
+          ));
+        }
+      });
+    }), signal);
+    throwIfGivenUp(signal);
+    const stateAfter = getStateReference(app).reCAPTCHAState;
+    if ((stateAfter?.successCount ?? 0) <= successCountBefore || (stateAfter?.errorCount ?? 0) !== errorCountBefore) {
+      if (stateAfter && !stateAfter.hasWarnedOnRejectedToken) {
+        stateAfter.hasWarnedOnRejectedToken = true;
+        logger2.warn("reCAPTCHA did not report a successful attestation for this request; skipping the App Check token exchange.");
+      }
+      throw ERROR_FACTORY2.create(
+        "recaptcha-error"
+        /* AppCheckError.RECAPTCHA_ERROR */
+      );
+    }
+    if (stateAfter) {
+      stateAfter.hasWarnedOnRejectedToken = false;
+    }
+    return token;
+  }
+  function renderInvisibleWidget(app, siteKey, grecaptcha, container) {
+    const widgetId = grecaptcha.render(container, {
+      sitekey: siteKey,
+      size: "invisible",
+      // Success callback - increment counter
+      callback: () => {
+        const reCAPTCHAState = getStateReference(app).reCAPTCHAState;
+        if (reCAPTCHAState) {
+          reCAPTCHAState.successCount = (reCAPTCHAState.successCount ?? 0) + 1;
+        }
+      },
+      // Failure callback - increment counter
+      "error-callback": () => {
+        const reCAPTCHAState = getStateReference(app).reCAPTCHAState;
+        if (reCAPTCHAState) {
+          reCAPTCHAState.errorCount = (reCAPTCHAState.errorCount ?? 0) + 1;
+        }
+      }
+    });
+    const state = getStateReference(app);
+    state.reCAPTCHAState = {
+      ...state.reCAPTCHAState,
+      // state.reCAPTCHAState is set in the initialize()
+      widgetId
+    };
+  }
+  function loadReCAPTCHAScript(url, onload, onerror) {
+    const script = document.createElement("script");
+    _setTrustedScriptSrc(script, url);
+    script.onload = onload;
+    script.onerror = () => {
+      script.remove();
+      onerror();
+    };
+    document.head.appendChild(script);
+    return script;
+  }
+  var ReCaptchaEnterpriseProvider = class _ReCaptchaEnterpriseProvider {
+    /**
+     * Create a ReCaptchaEnterpriseProvider instance.
+     * @param siteKey - reCAPTCHA Enterprise score-based site key.
+     */
+    constructor(_siteKey) {
+      this._siteKey = _siteKey;
+      this._throttleData = null;
+    }
+    /**
+     * Returns an App Check token.
+     * @internal
+     */
+    async getToken(isLimitedUse = false, signal) {
+      throwIfThrottled(this._throttleData);
+      const attestedClaimsToken = await getToken$1(this._app, signal);
+      throwIfGivenUp(signal);
+      let result;
+      try {
+        const request = getExchangeRecaptchaEnterpriseTokenRequest(this._app, attestedClaimsToken);
+        if (isLimitedUse) {
+          request.body["limited_use"] = true;
+        }
+        result = await exchangeToken(request, this._heartbeatServiceProvider, signal);
+      } catch (e2) {
+        if (!signal?.aborted && e2.code?.includes(
+          "fetch-status-error"
+          /* AppCheckError.FETCH_STATUS_ERROR */
+        )) {
+          this._throttleData = setBackoff(Number(e2.customData?.httpStatus), this._throttleData);
+          throw ERROR_FACTORY2.create("initial-throttle", {
+            time: getDurationString(this._throttleData.allowRequestsAfter - Date.now()),
+            httpStatus: this._throttleData.httpStatus,
+            allowRequestsAfter: this._throttleData.allowRequestsAfter
+          });
+        } else {
+          throw e2;
+        }
+      }
+      if (!signal?.aborted) {
+        this._throttleData = null;
+      }
+      return result;
+    }
+    /**
+     * @internal
+     */
+    initialize(app) {
+      this._app = app;
+      this._heartbeatServiceProvider = _getProvider(app, "heartbeat");
+      initializeEnterprise(app, this._siteKey).catch(() => {
+      });
+    }
+    /**
+     * @internal
+     */
+    isEqual(otherProvider) {
+      if (otherProvider instanceof _ReCaptchaEnterpriseProvider) {
+        return this._siteKey === otherProvider._siteKey;
+      } else {
+        return false;
+      }
+    }
+  };
+  function setBackoff(httpStatus, throttleData) {
+    if (httpStatus === 404 || httpStatus === 403) {
+      return {
+        backoffCount: 1,
+        allowRequestsAfter: Date.now() + ONE_DAY,
+        httpStatus
+      };
+    } else {
+      const backoffCount = throttleData ? throttleData.backoffCount : 0;
+      const backoffMillis = calculateBackoffMillis(backoffCount, 1e3, 2);
+      return {
+        backoffCount: backoffCount + 1,
+        allowRequestsAfter: Date.now() + backoffMillis,
+        httpStatus
+      };
+    }
+  }
+  function throwIfThrottled(throttleData) {
+    if (throttleData) {
+      if (Date.now() - throttleData.allowRequestsAfter <= 0) {
+        throw ERROR_FACTORY2.create("throttled", {
+          time: getDurationString(throttleData.allowRequestsAfter - Date.now()),
+          httpStatus: throttleData.httpStatus,
+          allowRequestsAfter: throttleData.allowRequestsAfter
+        });
+      }
+    }
+  }
+  function initializeAppCheck(app = getApp(), options) {
+    app = getModularInstance(app);
+    const provider = _getProvider(app, "app-check");
+    if (!getDebugState().initialized) {
+      initializeDebugMode(app);
+    }
+    if (isDebugMode()) {
+      void getDebugToken().then((token) => {
+        console.log(`Firebase App Check debug token: ${token}`);
+      });
+    }
+    if (provider.isInitialized()) {
+      const existingInstance = provider.getImmediate();
+      const initialOptions = provider.getOptions();
+      if (initialOptions && !!initialOptions.isTokenAutoRefreshEnabled === !!options.isTokenAutoRefreshEnabled && initialOptions.provider?.isEqual(options.provider)) {
+        return existingInstance;
+      } else {
+        throw ERROR_FACTORY2.create("already-initialized", {
+          appName: app.name
+        });
+      }
+    }
+    _activate(app, options.provider, options.isTokenAutoRefreshEnabled);
+    const appCheck = provider.initialize({ options });
+    registerEventListeners(appCheck);
+    if (getStateReference(app).isTokenAutoRefreshEnabled) {
+      addTokenListener(appCheck, "INTERNAL", () => {
+      });
+    }
+    return appCheck;
+  }
+  function _activate(app, provider, isTokenAutoRefreshEnabled = false) {
+    const state = setInitialState(app, { ...DEFAULT_STATE });
+    state.activated = true;
+    state.provider = provider;
+    const p2 = readTokenFromStorage(app).then((cachedToken) => {
+      if (!state.deleted && !state.token && cachedToken && isValid(cachedToken)) {
+        updateToken(app, cachedToken, { fromExchange: false });
+      }
+      return cachedToken;
+    }).finally(() => {
+      if (state.cachedTokenPromise === p2) {
+        state.cachedTokenPromise = void 0;
+      }
+    });
+    state.cachedTokenPromise = p2;
+    state.isTokenAutoRefreshEnabled = isTokenAutoRefreshEnabled && app.automaticDataCollectionEnabled;
+    if (!app.automaticDataCollectionEnabled && isTokenAutoRefreshEnabled) {
+      logger2.warn("`isTokenAutoRefreshEnabled` is true but `automaticDataCollectionEnabled` was set to false during `initializeApp()`. This blocks automatic token refresh.");
+    }
+    state.provider.initialize(app);
+  }
+  var APP_CHECK_NAME = "app-check";
+  var APP_CHECK_NAME_INTERNAL = "app-check-internal";
+  function registerAppCheck() {
+    _registerComponent(new Component(
+      APP_CHECK_NAME,
+      (container) => {
+        const app = container.getProvider("app").getImmediate();
+        const heartbeatServiceProvider = container.getProvider("heartbeat");
+        return factory(app, heartbeatServiceProvider);
+      },
+      "PUBLIC"
+      /* ComponentType.PUBLIC */
+    ).setInstantiationMode(
+      "EXPLICIT"
+      /* InstantiationMode.EXPLICIT */
+    ).setInstanceCreatedCallback((container, _identifier, _appcheckService) => {
+      container.getProvider(APP_CHECK_NAME_INTERNAL).initialize();
+    }));
+    _registerComponent(new Component(
+      APP_CHECK_NAME_INTERNAL,
+      (container) => {
+        const appCheck = container.getProvider("app-check").getImmediate();
+        return internalFactory(appCheck);
+      },
+      "PUBLIC"
+      /* ComponentType.PUBLIC */
+    ).setInstantiationMode(
+      "EXPLICIT"
+      /* InstantiationMode.EXPLICIT */
+    ));
+    registerVersion(name4, version4);
+  }
+  registerAppCheck();
+
   // firebase-client.js
   var firebaseConfig = {
     apiKey: "AIzaSyAaYYhXcEn9nO4-3dJu3kf6MWCAraE8h5Q",
@@ -43036,8 +44750,24 @@ This typically indicates that your device does not have a healthy Internet conne
     messagingSenderId: "174369136728",
     appId: "1:174369136728:web:800577c146bb890f4b6a2d"
   };
+  var APP_CHECK_SITE_KEY = "6LfkL04uAAAAAGG-4VZGxPoaFSK9o2tRORl_-PFT";
   var firebaseApp = initializeApp(firebaseConfig);
   var qrApp = initializeApp(firebaseConfig, "restopilot-qr-client");
+  function initAppCheck(app) {
+    try {
+      if (typeof window === "undefined") return null;
+      if (window.RESTOPILOT_DISABLE_APP_CHECK === true) return null;
+      return initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+        isTokenAutoRefreshEnabled: true
+      });
+    } catch (error) {
+      console.warn("[RestoPilot] Initialisation App Check impossible.", error);
+      return null;
+    }
+  }
+  initAppCheck(firebaseApp);
+  initAppCheck(qrApp);
   var auth = getAuth(firebaseApp);
   var db = getFirestore(firebaseApp);
   var qrAuth = getAuth(qrApp);
@@ -43045,33 +44775,160 @@ This typically indicates that your device does not have a healthy Internet conne
   var ADMIN_UID = "PrBbJKUTVrgLyKscHxYhUthWiIy2";
   var ADMIN_EMAIL = "admin@restopilot.app";
 
+  // tenant.js
+  var DEFAULT_RESTAURANT_ID = "restopilot";
+  var RESTAURANT_STORAGE_KEY = "restopilot_restaurant_id";
+  function sanitizeRestaurantId(value) {
+    return String(value || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+  }
+  function getRestaurantId() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = sanitizeRestaurantId(params.get("restaurant"));
+      if (fromUrl) {
+        if (window.localStorage.getItem(RESTAURANT_STORAGE_KEY) !== fromUrl) {
+          window.localStorage.setItem(RESTAURANT_STORAGE_KEY, fromUrl);
+        }
+        return fromUrl;
+      }
+      const stored = sanitizeRestaurantId(window.localStorage.getItem(RESTAURANT_STORAGE_KEY));
+      if (stored) return stored;
+    } catch (_2) {
+    }
+    return DEFAULT_RESTAURANT_ID;
+  }
+  function tenantKey(name5, restaurantId = getRestaurantId()) {
+    const rid = sanitizeRestaurantId(restaurantId) || DEFAULT_RESTAURANT_ID;
+    return rid === DEFAULT_RESTAURANT_ID ? "restopilot_" + name5 : "restopilot_" + rid + "_" + name5;
+  }
+  function memberEmailKey(email) {
+    return String(email || "").trim().toLowerCase();
+  }
+
   // firestore-sync.js
-  var COLLECTION_PATH = ["restaurants", "restopilot", "localData"];
-  var PUBLIC_MENU_PATH = ["restaurants", "restopilot", "public", "menu"];
-  var MENU_KEYS = /* @__PURE__ */ new Set(["restopilot_products_v1", "restopilot_menu_categories_v1", "restopilot_settings_v1"]);
-  var SYNC_KEYS = /* @__PURE__ */ new Set([
-    "restopilot_products_v1",
-    "restopilot_menu_categories_v1",
-    "restopilot_tables_v1",
-    "restopilot_orders_v1",
-    "restopilot_stock_v1",
-    "restopilot_stock_categories_v1",
-    "restopilot_settings_v1",
-    "restopilot_qr_orders_v1",
-    "restopilot_deleted_orders_v1",
-    "restopilot_customers_v1",
-    "restopilot_cash_v1",
-    "restopilot_cash_sessions_v1",
-    "restopilot_order_sequences_v1"
-  ]);
+  var BLOB_KEY_NAMES = [
+    "stock_categories_v1",
+    "settings_v1",
+    "order_sequences_v1",
+    "deleted_orders_v1"
+  ];
+  var MENU_KEY_NAMES = ["products_v1", "menu_categories_v1", "settings_v1", "tables_v1"];
+  function customerDocId(customer) {
+    const raw = String(customer?.phone || "").trim();
+    const digits = raw.replace(/[^\d]/g, "");
+    if (digits) return "c_" + (raw.startsWith("+") ? "intl_" : "") + digits;
+    const seed = String(customer?.createdAt || "") + "|" + String(customer?.name || "") + "|" + raw;
+    return "c_" + encodeDocId(seed || "unknown");
+  }
+  function encodeDocId(raw) {
+    const encoded = encodeURIComponent(String(raw));
+    return encoded === "." || encoded === ".." ? "_" + encoded : encoded;
+  }
+  var COLLECTION_DEFS = [
+    {
+      keyName: "orders_v1",
+      path: "orders",
+      limit: 500,
+      sortField: "createdAt",
+      preserveOrder: false,
+      tombstone: true,
+      idOf: (item) => item?.id,
+      rawIdOf: (item) => item?.id
+    },
+    {
+      keyName: "qr_orders_v1",
+      path: "qrOrders",
+      limit: 80,
+      sortField: "createdAt",
+      preserveOrder: false,
+      tombstone: true,
+      idOf: (item) => item?.id,
+      rawIdOf: (item) => item?.id
+    },
+    {
+      keyName: "customers_v1",
+      path: "customers",
+      limit: 500,
+      sortField: "createdAt",
+      preserveOrder: false,
+      neverDelete: true,
+      idOf: customerDocId,
+      rawIdOf: (item) => item?.phone
+    },
+    {
+      keyName: "cash_v1",
+      path: "cashEntries",
+      limit: 300,
+      sortField: "date",
+      preserveOrder: false,
+      neverDelete: true,
+      idOf: (item) => item?.id,
+      rawIdOf: (item) => item?.id
+    },
+    {
+      keyName: "cash_sessions_v1",
+      path: "cashSessions",
+      limit: 100,
+      sortField: "openedAt",
+      preserveOrder: false,
+      neverDelete: true,
+      idOf: (item) => item?.id,
+      rawIdOf: (item) => item?.id
+    },
+    {
+      keyName: "products_v1",
+      path: "products",
+      preserveOrder: true,
+      idOf: (item) => item?.id,
+      rawIdOf: (item) => item?.id
+    },
+    {
+      keyName: "tables_v1",
+      path: "tables",
+      preserveOrder: true,
+      idOf: (item) => item?.id,
+      rawIdOf: (item) => item?.id
+    },
+    {
+      keyName: "stock_v1",
+      path: "stockItems",
+      preserveOrder: true,
+      idOf: (item) => item?.id,
+      rawIdOf: (item) => item?.id
+    },
+    {
+      keyName: "menu_categories_v1",
+      path: "menuCategories",
+      preserveOrder: true,
+      idOf: (item) => item?.id,
+      rawIdOf: (item) => item?.id
+    }
+  ];
   var stopListening = null;
   var attachedDb = null;
   var attachedUser = null;
+  var attachedRestaurantId = DEFAULT_RESTAURANT_ID;
+  var attachedBasePath = null;
   var applyingRemote = false;
-  var pendingWrites = /* @__PURE__ */ new Map();
   var originalSetItem = null;
   var originalRemoveItem = null;
   var menuPublishTimer = null;
+  var publishedTablesSignature = null;
+  var blobStates = /* @__PURE__ */ new Map();
+  var collectionStates = [];
+  var collectionStateByKey = /* @__PURE__ */ new Map();
+  var blobKeySet = /* @__PURE__ */ new Set();
+  var menuKeySet = /* @__PURE__ */ new Set();
+  function dispatchSyncError(context, error) {
+    try {
+      console.warn("[RestoPilot] " + context, error || "");
+    } catch (_2) {
+    }
+    try {
+      window.dispatchEvent(new CustomEvent("restopilot:sync-error"));
+    } catch (_2) {
+    }
+  }
   function parseLocalJson(key, fallback) {
     try {
       const value = JSON.parse(window.localStorage.getItem(key) || "null");
@@ -43080,13 +44937,140 @@ This typically indicates that your device does not have a healthy Internet conne
       return fallback;
     }
   }
+  function parseList(raw) {
+    if (!raw) return [];
+    try {
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_2) {
+      return [];
+    }
+  }
+  function stripInternal(raw) {
+    const data = {};
+    Object.keys(raw || {}).forEach((key) => {
+      if (key === "_syncSort" || key === "_syncPos") return;
+      data[key] = raw[key];
+    });
+    return data;
+  }
+  function docIdFor(def, item) {
+    try {
+      const raw = def.idOf(item);
+      if (raw === void 0 || raw === null || raw === "") return "";
+      return encodeDocId(raw);
+    } catch (_2) {
+      return "";
+    }
+  }
+  function sortValueFor(def, item) {
+    if (!def.sortField) return "";
+    const value = item?.[def.sortField];
+    if (typeof value === "string") return value;
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return String(value).padStart(16, "0");
+    }
+    return "";
+  }
+  function isTombstoned(def, rawId) {
+    if (!def.tombstone || rawId === void 0 || rawId === null) return false;
+    const key = tenantKey("deleted_orders_v1", attachedRestaurantId);
+    try {
+      const list = JSON.parse(window.localStorage.getItem(key) || "[]");
+      return Array.isArray(list) && list.includes(rawId);
+    } catch (_2) {
+      return false;
+    }
+  }
+  function isLocalNewer(localItem, remoteItem) {
+    if (!localItem || !remoteItem) return false;
+    const fields = ["updatedAt", "date", "createdAt"];
+    for (const field of fields) {
+      if (localItem[field] || remoteItem[field]) {
+        const localTime = Date.parse(localItem[field] || "") || 0;
+        const remoteTime = Date.parse(remoteItem[field] || "") || 0;
+        if (localTime !== remoteTime) return localTime > remoteTime;
+      }
+    }
+    return false;
+  }
+  function normalizeEntries(def, entries, maxLimit) {
+    let list = entries.filter((entry) => entry && entry.data);
+    if (def.tombstone) {
+      list = list.filter((entry) => !isTombstoned(def, def.rawIdOf(entry.data)));
+    }
+    if (def.preserveOrder) {
+      list = list.map((entry, index) => ({ ...entry, pos: Number.isFinite(Number(entry.pos)) ? Number(entry.pos) : index })).sort((a, b2) => a.pos - b2.pos || String(a.id).localeCompare(String(b2.id)));
+    } else {
+      list = list.sort((a, b2) => {
+        const av = sortValueFor(def, a.data);
+        const bv = sortValueFor(def, b2.data);
+        if (av !== bv) return av < bv ? 1 : -1;
+        return String(a.id).localeCompare(String(b2.id));
+      });
+    }
+    if (maxLimit && list.length > maxLimit) list = list.slice(0, maxLimit);
+    return list.map((entry, index) => ({ ...entry, pos: index }));
+  }
+  function payloadForDoc(def, item, pos) {
+    const payload = { ...item || {}, _syncPos: pos };
+    if (def.sortField) payload._syncSort = sortValueFor(def, item);
+    return payload;
+  }
+  function docEntryFromSnapshot(def, docSnap) {
+    const raw = docSnap.data() || {};
+    return {
+      id: docSnap.id,
+      data: stripInternal(raw),
+      pos: Number.isFinite(Number(raw._syncPos)) ? Number(raw._syncPos) : 0
+    };
+  }
+  async function publishPublicTables(tables) {
+    if (!Array.isArray(tables)) return;
+    const validTables = tables.map((table) => ({
+      token: String(table?.token || "").replace(/[^a-z0-9]/gi, ""),
+      name: String(table?.name || "").trim().slice(0, 80)
+    })).filter((table) => /^[a-z0-9]{12,64}$/i.test(table.token) && table.name);
+    const signature = JSON.stringify(validTables.map((table) => [table.token, table.name]));
+    if (signature === publishedTablesSignature) return;
+    try {
+      const colRef = collection(attachedDb, ...attachedBasePath, "publicTables");
+      const snap = await getDocs(colRef);
+      const existing = /* @__PURE__ */ new Map();
+      snap.forEach((docSnap) => existing.set(docSnap.id, docSnap.data() || {}));
+      const currentTokens = new Set(validTables.map((table) => table.token));
+      for (const table of validTables) {
+        const remote = existing.get(table.token);
+        if (remote && remote.name === table.name) continue;
+        await setDoc(Ye(attachedDb, ...attachedBasePath, "publicTables", table.token), {
+          token: table.token,
+          name: table.name,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+      for (const token of existing.keys()) {
+        if (!currentTokens.has(token)) {
+          await deleteDoc(Ye(attachedDb, ...attachedBasePath, "publicTables", token));
+        }
+      }
+      publishedTablesSignature = signature;
+    } catch (error) {
+      dispatchSyncError("\xC9chec de publication des QR codes de table.", error);
+    }
+  }
   function schedulePublicMenuWrite() {
     if (!attachedDb || !attachedUser || applyingRemote) return;
     clearTimeout(menuPublishTimer);
     menuPublishTimer = setTimeout(async () => {
-      const products = parseLocalJson("restopilot_products_v1", null);
-      const categories = parseLocalJson("restopilot_menu_categories_v1", []);
-      const settings = parseLocalJson("restopilot_settings_v1", {});
+      const productsKey = tenantKey("products_v1", attachedRestaurantId);
+      const categoriesKey = tenantKey("menu_categories_v1", attachedRestaurantId);
+      const settingsKey = tenantKey("settings_v1", attachedRestaurantId);
+      const tablesKey = tenantKey("tables_v1", attachedRestaurantId);
+      const products = parseLocalJson(productsKey, null);
+      const categories = parseLocalJson(categoriesKey, []);
+      const settings = parseLocalJson(settingsKey, {});
+      const tables = parseLocalJson(tablesKey, null);
+      await publishPublicTables(tables);
       if (!Array.isArray(products)) return;
       const publicProducts = products.map((product) => ({
         id: String(product?.id || ""),
@@ -43108,16 +45092,17 @@ This typically indicates that your device does not have a healthy Internet conne
         },
         socials: Object.fromEntries(["instagram", "facebook", "tiktok", "whatsapp"].map((key) => [key, String(settings?.socials?.[key] || "")]))
       };
+      const tableNames = Array.isArray(tables) ? tables.map((table) => String(table?.name || "").trim()).filter(Boolean) : [];
       try {
-        await setDoc(Ye(attachedDb, ...PUBLIC_MENU_PATH), {
+        await setDoc(Ye(attachedDb, ...attachedBasePath, "public", "menu"), {
           products: publicProducts,
           categories: Array.isArray(categories) ? categories.map((category) => ({ id: String(category?.id || ""), label: String(category?.label || "") })) : [],
           settings: publicSettings,
+          tableNames,
           updatedAt: serverTimestamp()
         });
       } catch (error) {
-        console.warn("[RestoPilot] \xC9chec de publication du menu QR.", error);
-        window.dispatchEvent(new CustomEvent("restopilot:sync-error"));
+        dispatchSyncError("\xC9chec de publication du menu QR.", error);
       }
     }, 300);
   }
@@ -43140,35 +45125,103 @@ This typically indicates that your device does not have a healthy Internet conne
     }
     fireStorageEvent(key, oldValue, value);
   }
-  function scheduleWrite(key, value) {
+  function scheduleBlobWrite(key, value) {
     if (!attachedDb || !attachedUser || applyingRemote) return;
-    const existing = pendingWrites.get(key);
-    if (existing) clearTimeout(existing.timer);
-    const timer = setTimeout(async () => {
-      pendingWrites.delete(key);
-      const ref = Ye(attachedDb, ...COLLECTION_PATH, key);
+    const state = blobStates.get(key);
+    if (!state) return;
+    if (state.pendingTimer) clearTimeout(state.pendingTimer);
+    state.pendingTimer = setTimeout(async () => {
+      state.pendingTimer = null;
+      const ref = Ye(attachedDb, ...attachedBasePath, "localData", key);
       try {
-        if (value === null) await deleteDoc(ref);
-        else await setDoc(ref, { value, updatedAt: serverTimestamp(), updatedBy: attachedUser.uid });
+        if (value === null) {
+          await deleteDoc(ref);
+        } else {
+          await setDoc(ref, { value, updatedAt: serverTimestamp(), updatedBy: attachedUser.uid });
+        }
       } catch (error) {
-        console.warn("[RestoPilot] \xC9chec de synchronisation Firebase.", error);
-        window.dispatchEvent(new CustomEvent("restopilot:sync-error"));
+        dispatchSyncError("\xC9chec de synchronisation Firebase.", error);
       }
     }, 250);
-    pendingWrites.set(key, { timer, value });
+  }
+  function queueCollectionWrite(state, docId, op) {
+    if (!attachedDb || !attachedUser || applyingRemote) return;
+    const previous = state.pending.get(docId);
+    if (previous?.timer) clearTimeout(previous.timer);
+    const entry = { ...op, timer: null };
+    entry.timer = setTimeout(() => flushCollectionWrite(state, docId), 150);
+    state.pending.set(docId, entry);
+  }
+  async function flushCollectionWrite(state, docId) {
+    const op = state.pending.get(docId);
+    if (!op) return;
+    state.pending.delete(docId);
+    const { def } = state;
+    try {
+      const ref = Ye(attachedDb, ...attachedBasePath, def.path, docId);
+      if (op.deleted) {
+        if (def.tombstone && !isTombstoned(def, op.rawId)) return;
+        await deleteDoc(ref);
+      } else {
+        await setDoc(ref, payloadForDoc(def, op.data, op.pos));
+      }
+    } catch (error) {
+      dispatchSyncError("\xC9chec de synchronisation de \xAB " + def.path + " \xBB.", error);
+    }
+  }
+  function scheduleCollectionDiff(state, oldRaw, newRaw) {
+    if (!attachedDb || !attachedUser || applyingRemote) return;
+    const { def } = state;
+    const oldList = parseList(oldRaw);
+    const newList = parseList(newRaw);
+    const oldById = /* @__PURE__ */ new Map();
+    oldList.forEach((item, index) => {
+      const id = docIdFor(def, item);
+      if (id) oldById.set(id, { item, index });
+    });
+    const newIds = /* @__PURE__ */ new Set();
+    newList.forEach((item, index) => {
+      const id = docIdFor(def, item);
+      if (!id) return;
+      newIds.add(id);
+      const previous = oldById.get(id);
+      if (previous && previous.item && JSON.stringify(previous.item) === JSON.stringify(item)) {
+        if (!def.preserveOrder || previous.index === index) return;
+      }
+      queueCollectionWrite(state, id, { deleted: false, data: item, pos: index, rawId: def.rawIdOf(item) });
+    });
+    oldById.forEach(({ item, index }, id) => {
+      if (newIds.has(id)) return;
+      if (def.neverDelete) return;
+      queueCollectionWrite(state, id, { deleted: true, data: null, pos: index, rawId: def.rawIdOf(item) });
+    });
   }
   function installStorageBridge() {
     if (originalSetItem) return;
     originalSetItem = Storage.prototype.setItem;
     originalRemoveItem = Storage.prototype.removeItem;
     Storage.prototype.setItem = function(key, value) {
+      const oldValue = this === window.localStorage ? this.getItem(key) : null;
       originalSetItem.call(this, key, value);
-      if (this === window.localStorage && SYNC_KEYS.has(key)) scheduleWrite(key, String(value));
-      if (this === window.localStorage && MENU_KEYS.has(key)) schedulePublicMenuWrite();
+      if (this !== window.localStorage || applyingRemote) return;
+      const collectionState = collectionStateByKey.get(key);
+      if (collectionState) scheduleCollectionDiff(collectionState, oldValue, String(value));
+      if (blobKeySet.has(key)) scheduleBlobWrite(key, String(value));
+      if (menuKeySet.has(key)) schedulePublicMenuWrite();
     };
     Storage.prototype.removeItem = function(key) {
       originalRemoveItem.call(this, key);
-      if (this === window.localStorage && SYNC_KEYS.has(key)) scheduleWrite(key, null);
+      if (this !== window.localStorage || applyingRemote) return;
+      const collectionState = collectionStateByKey.get(key);
+      if (collectionState) {
+        const def = collectionState.def;
+        parseList(window.localStorage.getItem(collectionState.key)).forEach((item, index) => {
+          const id = docIdFor(def, item);
+          if (!id || def.neverDelete) return;
+          queueCollectionWrite(collectionState, id, { deleted: true, data: null, pos: index, rawId: def.rawIdOf(item) });
+        });
+      }
+      if (blobKeySet.has(key)) scheduleBlobWrite(key, null);
     };
   }
   function uninstallStorageBridge() {
@@ -43177,48 +45230,200 @@ This typically indicates that your device does not have a healthy Internet conne
     Storage.prototype.removeItem = originalRemoveItem;
     originalSetItem = null;
     originalRemoveItem = null;
-    pendingWrites.forEach(({ timer }) => clearTimeout(timer));
-    pendingWrites.clear();
+    blobStates.forEach((state) => {
+      if (state.pendingTimer) clearTimeout(state.pendingTimer);
+    });
+    blobStates.clear();
+    collectionStates.forEach((state) => {
+      state.pending.forEach((op) => {
+        if (op?.timer) clearTimeout(op.timer);
+      });
+      state.pending.clear();
+    });
+    collectionStates = [];
+    collectionStateByKey.clear();
+    blobKeySet = /* @__PURE__ */ new Set();
+    menuKeySet = /* @__PURE__ */ new Set();
     clearTimeout(menuPublishTimer);
     menuPublishTimer = null;
+    publishedTablesSignature = null;
   }
-  async function startFirestoreSync(db2, user) {
+  async function fetchRemoteEntries(state) {
+    const { def, colRef } = state;
+    try {
+      const snap = def.limit ? await getDocs(query(colRef, orderBy("_syncSort", "desc"), limit(def.limit))) : await getDocs(colRef);
+      const entries = [];
+      snap.forEach((docSnap) => entries.push(docEntryFromSnapshot(def, docSnap)));
+      return entries;
+    } catch (error) {
+      dispatchSyncError("Lecture Firestore de \xAB " + def.path + " \xBB impossible.", error);
+      return null;
+    }
+  }
+  async function initializeCollection(state, legacyValue) {
+    const { def, key } = state;
+    if (typeof legacyValue === "string") {
+      applyRemoteValue(key, legacyValue);
+    }
+    const remoteEntries = await fetchRemoteEntries(state);
+    const localList = parseList(window.localStorage.getItem(key));
+    if (remoteEntries === null) {
+      return false;
+    }
+    const mergedById = /* @__PURE__ */ new Map();
+    remoteEntries.forEach((entry) => mergedById.set(entry.id, { ...entry }));
+    const writes = [];
+    const deletes = [];
+    localList.forEach((item, index) => {
+      const id = docIdFor(def, item);
+      if (!id) return;
+      const remote = mergedById.get(id);
+      if (!remote) {
+        mergedById.set(id, { id, data: item, pos: index });
+        writes.push({ id, data: item, pos: index });
+        return;
+      }
+      if (isLocalNewer(item, remote.data)) {
+        mergedById.set(id, { id, data: item, pos: index });
+        writes.push({ id, data: item, pos: index });
+      }
+    });
+    mergedById.forEach((entry, id) => {
+      if (def.tombstone && isTombstoned(def, def.rawIdOf(entry.data))) deletes.push(id);
+    });
+    deletes.forEach((id) => mergedById.delete(id));
+    const finalEntries = normalizeEntries(def, [...mergedById.values()], def.limit);
+    const finalList = finalEntries.map((entry) => entry.data);
+    if (finalList.length > 0 || window.localStorage.getItem(key) !== null) {
+      applyRemoteValue(key, JSON.stringify(finalList));
+    }
+    const finalPosById = new Map(finalEntries.map((entry) => [entry.id, entry]));
+    const writeIds = new Set(writes.map((write2) => write2.id));
+    if (def.preserveOrder) {
+      finalEntries.forEach((entry) => {
+        const remote = remoteEntries.find((item) => item.id === entry.id);
+        if (!remote || remote.pos !== entry.pos) writeIds.add(entry.id);
+      });
+    }
+    try {
+      for (const id of writeIds) {
+        const entry = finalPosById.get(id);
+        if (!entry) continue;
+        await setDoc(Ye(attachedDb, ...attachedBasePath, def.path, id), payloadForDoc(def, entry.data, entry.pos));
+      }
+      for (const id of deletes) {
+        await deleteDoc(Ye(attachedDb, ...attachedBasePath, def.path, id));
+      }
+    } catch (error) {
+      dispatchSyncError("Migration des donn\xE9es \xAB " + def.path + " \xBB impossible.", error);
+      return false;
+    }
+    return true;
+  }
+  function handleBlobSnapshot(snapshot) {
+    let menuChanged = false;
+    snapshot.docChanges().forEach((change) => {
+      const key = change.doc.id;
+      if (!blobKeySet.has(key)) return;
+      if (change.doc.metadata.hasPendingWrites) return;
+      const next = change.type === "removed" ? null : String(change.doc.data().value ?? "null");
+      const before = window.localStorage.getItem(key);
+      applyRemoteValue(key, next);
+      if (window.localStorage.getItem(key) !== before && menuKeySet.has(key)) menuChanged = true;
+    });
+    if (menuChanged) schedulePublicMenuWrite();
+    window.dispatchEvent(new CustomEvent("restopilot:sync-state", { detail: { syncedAt: Date.now() } }));
+  }
+  function handleCollectionSnapshot(state, snapshot) {
+    const { def, key } = state;
+    let entries = [];
+    snapshot.forEach((docSnap) => entries.push(docEntryFromSnapshot(def, docSnap)));
+    state.pending.forEach((op, docId) => {
+      const index = entries.findIndex((entry) => entry.id === docId);
+      if (op.deleted) {
+        if (index >= 0) entries.splice(index, 1);
+        return;
+      }
+      const next = { id: docId, data: op.data, pos: op.pos };
+      if (index >= 0) entries[index] = next;
+      else entries.push(next);
+    });
+    entries = normalizeEntries(def, entries, def.limit);
+    const nextValue = JSON.stringify(entries.map((entry) => entry.data));
+    const currentValue = window.localStorage.getItem(key);
+    const changed = currentValue !== nextValue && (currentValue !== null || entries.length > 0);
+    if (changed) applyRemoteValue(key, nextValue);
+    if (changed && menuKeySet.has(key)) schedulePublicMenuWrite();
+    window.dispatchEvent(new CustomEvent("restopilot:sync-state", { detail: { syncedAt: Date.now(), collection: def.path } }));
+  }
+  async function startFirestoreSync(db2, user, restaurantId = getRestaurantId()) {
     stopFirestoreSync();
     attachedDb = db2;
     attachedUser = user;
-    const collectionRef = collection(db2, ...COLLECTION_PATH);
-    const snapshot = await getDocs(collectionRef);
-    const remoteKeys = /* @__PURE__ */ new Set();
-    snapshot.forEach((item) => {
-      const key = item.id;
-      if (!SYNC_KEYS.has(key)) return;
-      remoteKeys.add(key);
-      applyRemoteValue(key, typeof item.data().value === "string" ? item.data().value : JSON.stringify(item.data().value ?? null));
+    attachedRestaurantId = restaurantId || DEFAULT_RESTAURANT_ID;
+    attachedBasePath = ["restaurants", attachedRestaurantId];
+    blobStates = /* @__PURE__ */ new Map();
+    BLOB_KEY_NAMES.forEach((keyName) => {
+      const key = tenantKey(keyName, attachedRestaurantId);
+      blobStates.set(key, { key, pendingTimer: null });
+      blobKeySet.add(key);
     });
-    for (const key of SYNC_KEYS) {
-      if (remoteKeys.has(key)) continue;
-      const localValue = window.localStorage.getItem(key);
-      if (localValue !== null) {
-        await setDoc(Ye(db2, ...COLLECTION_PATH, key), {
-          value: localValue,
-          updatedAt: serverTimestamp(),
-          updatedBy: user.uid
-        });
-      }
+    MENU_KEY_NAMES.forEach((keyName) => menuKeySet.add(tenantKey(keyName, attachedRestaurantId)));
+    collectionStates = COLLECTION_DEFS.map((def) => {
+      const key = tenantKey(def.keyName, attachedRestaurantId);
+      const colRef = collection(db2, ...attachedBasePath, def.path);
+      const state = { def, key, colRef, pending: /* @__PURE__ */ new Map(), lastRaw: window.localStorage.getItem(key) };
+      collectionStateByKey.set(key, state);
+      return state;
+    });
+    const legacyValues = /* @__PURE__ */ new Map();
+    try {
+      const legacySnap = await getDocs(collection(db2, ...attachedBasePath, "localData"));
+      legacySnap.forEach((item) => {
+        const key = item.id;
+        const value = typeof item.data().value === "string" ? item.data().value : JSON.stringify(item.data().value ?? null);
+        if (blobKeySet.has(key)) applyRemoteValue(key, value);
+        else if (collectionStateByKey.has(key)) legacyValues.set(key, value);
+      });
+    } catch (error) {
+      dispatchSyncError("Lecture des donn\xE9es de synchronisation impossible.", error);
+    }
+    const migratedLegacyKeys = [];
+    for (const state of collectionStates) {
+      const legacyValue = legacyValues.get(state.key);
+      const ok = await initializeCollection(state, legacyValue);
+      if (legacyValue !== void 0 && ok) migratedLegacyKeys.push(state.key);
     }
     installStorageBridge();
     schedulePublicMenuWrite();
-    stopListening = onSnapshot(collectionRef, (nextSnapshot) => {
-      nextSnapshot.docChanges().forEach((change) => {
-        const key = change.doc.id;
-        if (!SYNC_KEYS.has(key) || change.doc.metadata.hasPendingWrites) return;
-        const next = change.type === "removed" ? null : String(change.doc.data().value ?? "null");
-        applyRemoteValue(key, next);
+    for (const legacyKey of migratedLegacyKeys) {
+      try {
+        await deleteDoc(Ye(db2, ...attachedBasePath, "localData", legacyKey));
+      } catch (error) {
+        dispatchSyncError("Nettoyage de l\u2019ancienne donn\xE9e \xAB " + legacyKey + " \xBB impossible.", error);
+      }
+    }
+    const unsubscribers = [];
+    unsubscribers.push(onSnapshot(collection(db2, ...attachedBasePath, "localData"), handleBlobSnapshot, (error) => {
+      dispatchSyncError("\xC9chec de connexion \xE0 Firestore.", error);
+    }));
+    collectionStates.forEach((state) => {
+      const { def, colRef } = state;
+      const watchedRef = def.limit ? query(colRef, orderBy("_syncSort", "desc"), limit(def.limit)) : colRef;
+      const unsubscribe = onSnapshot(watchedRef, (snapshot) => {
+        handleCollectionSnapshot(state, snapshot);
+        state.lastRaw = window.localStorage.getItem(state.key);
+      }, (error) => {
+        dispatchSyncError("\xC9coute Firestore de \xAB " + def.path + " \xBB impossible.", error);
       });
-      window.dispatchEvent(new CustomEvent("restopilot:sync-state", { detail: { syncedAt: Date.now() } }));
-    }, (error) => {
-      console.warn("[RestoPilot] \xC9chec de connexion \xE0 Firestore.", error);
-      window.dispatchEvent(new CustomEvent("restopilot:sync-error"));
+      state.unsubscribe = unsubscribe;
+      unsubscribers.push(unsubscribe);
+    });
+    stopListening = () => unsubscribers.forEach((unsubscribe) => {
+      try {
+        unsubscribe();
+      } catch (_2) {
+      }
     });
   }
   function stopFirestoreSync() {
@@ -43226,7 +45431,148 @@ This typically indicates that your device does not have a healthy Internet conne
     stopListening = null;
     attachedDb = null;
     attachedUser = null;
+    attachedBasePath = null;
     uninstallStorageBridge();
+  }
+
+  // table-tokens.js
+  var TABLE_TOKEN_MIN_LENGTH = 12;
+  var TABLE_TOKEN_MAX_LENGTH = 64;
+  var TABLE_TOKEN_LENGTH = 20;
+  function cleanTableToken(value) {
+    return String(value == null ? "" : value).replace(/[^a-z0-9]/gi, "").slice(0, TABLE_TOKEN_MAX_LENGTH);
+  }
+  function isValidTableTokenFormat(value) {
+    const token = cleanTableToken(value);
+    return token.length >= TABLE_TOKEN_MIN_LENGTH && token.length <= TABLE_TOKEN_MAX_LENGTH;
+  }
+  function sanitizeTableToken(value) {
+    const token = cleanTableToken(value);
+    return isValidTableTokenFormat(token) ? token : "";
+  }
+  function createTableToken() {
+    try {
+      if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+        const bytes = new Uint8Array(12);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (value) => value.toString(36).padStart(2, "0")).join("").slice(0, TABLE_TOKEN_LENGTH);
+      }
+    } catch (_2) {
+    }
+    let token = "";
+    while (token.length < TABLE_TOKEN_LENGTH) {
+      token += Math.random().toString(36).slice(2);
+    }
+    return token.slice(0, TABLE_TOKEN_LENGTH);
+  }
+  function normalizeTable(table, index = 0) {
+    const raw = table && typeof table === "object" ? table : {};
+    const seatsNum = Math.floor(Number(raw.seats));
+    const fallbackName = "Table " + (index + 1);
+    const token = sanitizeTableToken(raw.token);
+    return {
+      id: String(raw.id || "T" + (index + 1) + "_" + Math.random().toString(36).slice(2, 7)),
+      name: String(raw.name || fallbackName).trim() || fallbackName,
+      seats: Number.isFinite(seatsNum) && seatsNum > 0 ? seatsNum : 2,
+      zone: String(raw.zone || raw.info || "").trim(),
+      ...token ? { token } : {}
+    };
+  }
+  function normalizeTables(list, tokenFactory = createTableToken) {
+    const source = Array.isArray(list) ? list : [];
+    const used = /* @__PURE__ */ new Set();
+    return source.map((table, index) => {
+      const normalized = normalizeTable(table, index);
+      let token = normalized.token && !used.has(normalized.token) ? normalized.token : tokenFactory();
+      let attempts = 0;
+      while (used.has(token) && attempts < 20) {
+        token = tokenFactory();
+        attempts += 1;
+      }
+      used.add(token);
+      return { ...normalized, token };
+    });
+  }
+
+  // qr-order.js
+  var QR_ORDER_ID_PATTERN = /^[A-Za-z0-9_-]{3,48}$/;
+  var ALLOWED_STATUSES = ["new", "prep", "ready", "paid", "cancelled"];
+  var MAX_LINES = 30;
+  var MAX_ITEMS = 100;
+  var MAX_PRICE = 1e6;
+  var MAX_TOTAL = 1e7;
+  function round2(value) {
+    return Math.round(value * 100) / 100;
+  }
+  function sanitizeIncomingQrOrder(order, existingOrder = null, catalog = []) {
+    if (!order || typeof order !== "object" || Array.isArray(order)) return null;
+    if (order.channel !== "QR" && order.source !== "qr-menu") return null;
+    const id = String(order.id || "").trim();
+    if (!QR_ORDER_ID_PATTERN.test(id)) return null;
+    const table = String(order.table || "").trim().slice(0, 80);
+    if (!table) return null;
+    const rawLines = Array.isArray(order.lines) ? order.lines : [];
+    if (!rawLines.length || rawLines.length > MAX_LINES) return null;
+    const products = Array.isArray(catalog) ? catalog : [];
+    const existingPriceByName = /* @__PURE__ */ new Map();
+    if (existingOrder && Array.isArray(existingOrder.lines)) {
+      existingOrder.lines.forEach((line) => {
+        const name5 = String(line?.name || "").trim().toLowerCase();
+        const price = Number(line?.price);
+        if (name5 && Number.isFinite(price) && price >= 0 && price <= MAX_PRICE) existingPriceByName.set(name5, price);
+      });
+    }
+    const lines = [];
+    for (const rawLine of rawLines) {
+      if (!rawLine || typeof rawLine !== "object") return null;
+      const name5 = String(rawLine.name || "").trim().slice(0, 120);
+      const qty = Number(rawLine.qty);
+      const sentPrice = Number(rawLine.price);
+      if (!name5 || !Number.isInteger(qty) || qty < 1 || qty > MAX_ITEMS) return null;
+      if (!Number.isFinite(sentPrice) || sentPrice < 0 || sentPrice > MAX_PRICE) return null;
+      const productId = String(rawLine.id || rawLine.productId || "").trim().slice(0, 80);
+      const catalogProduct = productId && products.find((product) => product.id === productId) || products.find((product) => String(product.name || "").trim().toLowerCase() === name5.toLowerCase());
+      let price = sentPrice;
+      if (existingPriceByName.has(name5.toLowerCase())) price = existingPriceByName.get(name5.toLowerCase());
+      else if (catalogProduct && Number.isFinite(Number(catalogProduct.price)) && Number(catalogProduct.price) >= 0) {
+        price = Number(catalogProduct.price);
+      }
+      lines.push({ ...productId ? { id: productId } : {}, name: name5, qty, price: round2(price) });
+    }
+    const items = lines.reduce((sum, line) => sum + line.qty, 0);
+    if (items < 1 || items > MAX_ITEMS) return null;
+    const total = round2(lines.reduce((sum, line) => sum + line.qty * line.price, 0));
+    if (!Number.isFinite(total) || total < 0 || total > MAX_TOTAL) return null;
+    const customer = order.customer && typeof order.customer === "object" ? order.customer : {};
+    const customerName2 = String(customer.name || "").trim().slice(0, 80);
+    const customerPhone = String(customer.phone || "").trim().slice(0, 24);
+    if (customerName2.length < 2 || customerPhone.length < 8) return null;
+    const status = ALLOWED_STATUSES.includes(order.status) ? order.status : "new";
+    const createdAt = String(order.createdAt || (/* @__PURE__ */ new Date()).toISOString()).slice(0, 40);
+    const updatedAt = String(order.updatedAt || createdAt).slice(0, 40);
+    const vatRate = Number(order.vatRate);
+    const pointsEarned = Number(order.pointsEarned);
+    const tableToken = sanitizeTableToken(order.tableToken);
+    const clientUid = typeof order.clientUid === "string" ? order.clientUid.slice(0, 128) : "";
+    return {
+      id,
+      table,
+      items,
+      total,
+      status,
+      time: String(order.time || "").slice(0, 16),
+      channel: "QR",
+      note: String(order.note || "").slice(0, 100),
+      vatRate: Number.isFinite(vatRate) ? Math.min(100, Math.max(0, vatRate)) : 0,
+      lines,
+      createdAt,
+      updatedAt,
+      source: "qr-menu",
+      customer: { name: customerName2, phone: customerPhone },
+      pointsEarned: Number.isFinite(pointsEarned) && pointsEarned >= 0 ? pointsEarned : 0,
+      ...tableToken ? { tableToken } : {},
+      ...clientUid ? { clientUid } : {}
+    };
   }
 
   // node_modules/lucide-react/dist/esm/createLucideIcon.js
@@ -43745,6 +46091,249 @@ This typically indicates that your device does not have a healthy Internet conne
 
   // app.js
   var html = htm_module_default.bind(import_react3.default.createElement);
+  var DialogContext = (0, import_react3.createContext)(null);
+  function useDialog() {
+    const context = (0, import_react3.useContext)(DialogContext);
+    if (!context) {
+      return {
+        confirm: async () => false,
+        alert: async () => {
+        },
+        form: async () => null
+      };
+    }
+    return context;
+  }
+  function getDialogFocusable(root2) {
+    if (!root2) return [];
+    return Array.from(root2.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ));
+  }
+  function DialogView({ dialog, onClose }) {
+    const dialogRef = (0, import_react3.useRef)(null);
+    const titleId = (0, import_react3.useId)();
+    const descId = (0, import_react3.useId)();
+    const [values, setValues] = (0, import_react3.useState)({});
+    const [error, setError] = (0, import_react3.useState)("");
+    const [copied, setCopied] = (0, import_react3.useState)(false);
+    const handleCancel = (0, import_react3.useCallback)(() => {
+      if (!dialog) return;
+      if (dialog.type === "confirm") onClose(false);
+      else if (dialog.type === "form") onClose(null);
+      else onClose(true);
+    }, [dialog, onClose]);
+    (0, import_react3.useEffect)(() => {
+      if (!dialog) return void 0;
+      const options2 = dialog.options || {};
+      const initialValues = {};
+      (options2.fields || []).forEach((field) => {
+        initialValues[field.name] = String(field.value ?? "");
+      });
+      setValues(initialValues);
+      setError("");
+      setCopied(false);
+      const previousFocus = document.activeElement;
+      const previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      const focusTimer = window.setTimeout(() => {
+        const root2 = dialogRef.current;
+        if (!root2) return;
+        const target = root2.querySelector("[data-dialog-autofocus]") || getDialogFocusable(root2)[0];
+        if (target && typeof target.focus === "function") {
+          target.focus();
+          if (target.tagName === "INPUT" && target.select && target.type !== "checkbox") target.select();
+        }
+      }, 0);
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          handleCancel();
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const root2 = dialogRef.current;
+        const focusables = getDialogFocusable(root2);
+        if (!focusables.length) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && (document.activeElement === first || !root2.contains(document.activeElement))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !root2.contains(document.activeElement))) {
+          event.preventDefault();
+          first.focus();
+        }
+      };
+      document.addEventListener("keydown", onKeyDown);
+      return () => {
+        window.clearTimeout(focusTimer);
+        document.removeEventListener("keydown", onKeyDown);
+        document.body.style.overflow = previousOverflow;
+        if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
+      };
+    }, [dialog, handleCancel]);
+    if (!dialog) return null;
+    const options = dialog.options || {};
+    const tone = options.tone === "danger" ? "danger" : "default";
+    const title = options.title || (dialog.type === "confirm" ? "Confirmer l\u2019action" : dialog.type === "form" ? "Saisie" : "Information");
+    const confirmLabel = options.confirmLabel || (dialog.type === "confirm" ? "Confirmer" : dialog.type === "form" ? "Valider" : "OK");
+    const cancelLabel = options.cancelLabel || "Annuler";
+    const fields = dialog.type === "form" ? options.fields || [] : [];
+    const hasCancel = dialog.type !== "alert";
+    const handleSubmit = (event) => {
+      event.preventDefault();
+      if (dialog.type === "confirm") {
+        onClose(true);
+        return;
+      }
+      if (dialog.type === "alert") {
+        onClose(true);
+        return;
+      }
+      const next = {};
+      for (const field of fields) {
+        const raw = String(values[field.name] ?? "");
+        const value = field.trim === false ? raw : raw.trim();
+        if (field.required && !value) {
+          setError("Veuillez renseigner \xAB " + (field.label || field.name) + " \xBB.");
+          const input = dialogRef.current?.querySelector('[name="' + field.name + '"]');
+          if (input && typeof input.focus === "function") input.focus();
+          return;
+        }
+        next[field.name] = value;
+      }
+      setError("");
+      onClose(next);
+    };
+    const handleCopyCode = async () => {
+      try {
+        await navigator.clipboard.writeText(options.code);
+        setCopied(true);
+      } catch (err) {
+        const input = dialogRef.current?.querySelector(".dialog-code-input");
+        if (input && typeof input.select === "function") input.select();
+      }
+    };
+    return html`
+    <div className="dialog-backdrop" onMouseDown=${(event) => {
+      if (event.target === event.currentTarget) handleCancel();
+    }}>
+      <section
+        className="dialog-card"
+        ref=${dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby=${titleId}
+        aria-describedby=${options.message ? descId : void 0}
+      >
+        <div className="dialog-head">
+          <div className=${"dialog-icon tone-" + tone} aria-hidden="true">
+            <${Icon2} icon=${tone === "danger" ? CircleAlert : Info} size=${20} />
+          </div>
+          <h2 className="dialog-title" id=${titleId}>${title}</h2>
+          <button type="button" className="icon-btn dialog-close" onClick=${handleCancel} aria-label="Fermer">
+            <${Icon2} icon=${X2} size=${20} />
+          </button>
+        </div>
+        ${options.message ? html`<p className="dialog-message" id=${descId}>${options.message}</p>` : null}
+        <form className="dialog-form" onSubmit=${handleSubmit} noValidate=${fields.length > 0}>
+          ${fields.length ? html`
+            <div className="dialog-fields">
+              ${fields.map((field, index) => {
+      const fieldId = titleId + "-field-" + field.name;
+      return html`
+                  <div className="dialog-field" key=${field.name}>
+                    <label htmlFor=${fieldId}>${field.label || field.name}</label>
+                    <input
+                      id=${fieldId}
+                      name=${field.name}
+                      type=${field.type || "text"}
+                      className="input"
+                      value=${values[field.name] ?? ""}
+                      placeholder=${field.placeholder || void 0}
+                      autoComplete=${field.autoComplete || "off"}
+                      inputMode=${field.inputMode || void 0}
+                      readOnly=${!!field.readOnly}
+                      data-dialog-autofocus=${field.autofocus || index === 0 ? "true" : void 0}
+                      onInput=${(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))}
+                    />
+                  </div>
+                `;
+    })}
+              ${error ? html`<p className="form-error" role="alert">${error}</p>` : null}
+            </div>
+          ` : null}
+          ${options.code ? html`
+            <input
+              className="input dialog-code-input"
+              readOnly
+              value=${options.code}
+              aria-label="Lien à copier"
+              onFocus=${(event) => event.target.select()}
+            />
+          ` : null}
+          <div className="dialog-actions">
+            ${hasCancel ? html`
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick=${handleCancel}
+                data-dialog-autofocus=${!fields.length && dialog.type !== "alert" ? "true" : void 0}
+              >${cancelLabel}</button>
+            ` : null}
+            ${options.code ? html`
+              <button type="button" className="btn btn-secondary" onClick=${handleCopyCode}>
+                ${copied ? "Lien copi\xE9" : "Copier le lien"}
+              </button>
+            ` : null}
+            <button
+              type="submit"
+              className=${"btn " + (tone === "danger" ? "btn-danger" : "btn-primary")}
+              data-dialog-autofocus=${dialog.type === "alert" ? "true" : void 0}
+            >${confirmLabel}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  `;
+  }
+  function DialogProvider({ children }) {
+    const [dialog, setDialog] = (0, import_react3.useState)(null);
+    const resolverRef = (0, import_react3.useRef)(null);
+    const seqRef = (0, import_react3.useRef)(0);
+    const open = (0, import_react3.useCallback)((type, options) => new Promise((resolve) => {
+      if (resolverRef.current) {
+        const pending = resolverRef.current;
+        resolverRef.current = null;
+        pending.resolve(type === "confirm" ? false : null);
+      }
+      seqRef.current += 1;
+      resolverRef.current = { resolve };
+      const normalized = typeof options === "string" ? { message: options } : options || {};
+      setDialog({ id: seqRef.current, type, options: normalized });
+    }), []);
+    const close = (0, import_react3.useCallback)((result) => {
+      const pending = resolverRef.current;
+      resolverRef.current = null;
+      setDialog(null);
+      if (pending) pending.resolve(result);
+    }, []);
+    const api = (0, import_react3.useMemo)(() => ({
+      confirm: (options) => open("confirm", options).then((value) => value === true),
+      alert: (options) => open("alert", options).then(() => void 0),
+      form: (options) => open("form", options)
+    }), [open]);
+    return html`
+    <${DialogContext.Provider} value=${api}>
+      ${children}
+      <${DialogView} dialog=${dialog} onClose=${close} />
+    <//>
+  `;
+  }
   function Icon2({ icon: LucideIcon, size = 20, stroke = 1.75, className = "", label, ...rest }) {
     if (!LucideIcon) return null;
     const ariaHidden = label ? void 0 : true;
@@ -43793,10 +46382,10 @@ This typically indicates that your device does not have a healthy Internet conne
     { id: "p11", name: "Citronnade", price: 4.5, cat: "boissons", color: "#fbf8e6", emoji: "\u{1F34B}", stock: 40, foodImage: "citronnade.jpg" },
     { id: "p12", name: "Caf\xE9", price: 2.8, cat: "boissons", color: "#f3eeea", emoji: "\u2615", stock: 99, foodImage: "cafe.jpg" }
   ];
-  var PRODUCTS_KEY = "restopilot_products_v1";
-  var MENU_CATEGORIES_KEY = "restopilot_menu_categories_v1";
-  var INVENTORY_APPLIED_KEY = "restopilot_inventory_applied_v1";
-  var INVENTORY_MIGRATION_KEY = "restopilot_inventory_tracking_migration_v1";
+  var PRODUCTS_KEY = tenantKey("products_v1");
+  var MENU_CATEGORIES_KEY = tenantKey("menu_categories_v1");
+  var INVENTORY_APPLIED_KEY = tenantKey("inventory_applied_v1");
+  var INVENTORY_MIGRATION_KEY = tenantKey("inventory_tracking_migration_v1");
   function loadProducts() {
     try {
       const raw = localStorage.getItem(PRODUCTS_KEY);
@@ -43889,28 +46478,28 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   function hasInventoryBeenApplied(order) {
     if (!order?.id) return false;
-    const version4 = inventoryVersion(order);
-    if (!version4) return false;
+    const version5 = inventoryVersion(order);
+    if (!version5) return false;
     const syncedVersion = String(order.inventoryAppliedVersion || "");
-    if (syncedVersion && syncedVersion === version4) return true;
+    if (syncedVersion && syncedVersion === version5) return true;
     const localCopy = loadQrOrders().find((item) => item?.id === order.id) || loadOrders().find((item) => item?.id === order.id);
-    if (String(localCopy?.inventoryAppliedVersion || "") === version4) return true;
-    return (loadInventoryAppliedVersions()[order.id] || []).includes(version4);
+    if (String(localCopy?.inventoryAppliedVersion || "") === version5) return true;
+    return (loadInventoryAppliedVersions()[order.id] || []).includes(version5);
   }
   function withInventoryApplied(order) {
     if (!order) return order;
-    const version4 = inventoryVersion(order);
-    if (!version4 || order.inventoryAppliedVersion === version4) return order;
-    return { ...order, inventoryAppliedVersion: version4 };
+    const version5 = inventoryVersion(order);
+    if (!version5 || order.inventoryAppliedVersion === version5) return order;
+    return { ...order, inventoryAppliedVersion: version5 };
   }
   function markInventoryApplied(order) {
     if (!order?.id) return;
-    const version4 = inventoryVersion(order);
-    if (!version4) return;
+    const version5 = inventoryVersion(order);
+    if (!version5) return;
     try {
       const map = loadInventoryAppliedVersions();
       const versions = Array.isArray(map[order.id]) ? map[order.id] : [];
-      if (!versions.includes(version4)) versions.push(version4);
+      if (!versions.includes(version5)) versions.push(version5);
       map[order.id] = versions.slice(-20);
       const ids = Object.keys(map);
       ids.slice(0, Math.max(0, ids.length - 300)).forEach((id) => delete map[id]);
@@ -43937,28 +46526,13 @@ This typically indicates that your device does not have a healthy Internet conne
     { id: "T5", name: "Table 5", seats: 6, zone: "Terrasse" },
     { id: "T6", name: "Table 6", seats: 2, zone: "Terrasse" }
   ];
-  var TABLES_KEY = "restopilot_tables_v1";
-  var ORDERS_KEY = "restopilot_orders_v1";
+  var TABLES_KEY = tenantKey("tables_v1");
+  var ORDERS_KEY = tenantKey("orders_v1");
   var ORDER_HISTORY_LIMIT = 500;
   var QR_ORDER_HISTORY_LIMIT = 80;
-  var STOCK_KEY = "restopilot_stock_v1";
-  var STOCK_CATEGORIES_KEY = "restopilot_stock_categories_v1";
-  var PREFS_KEY = "restopilot_preferences_v1";
-  function normalizeTable(table, index = 0) {
-    const raw = table && typeof table === "object" ? table : {};
-    const seatsNum = Math.floor(Number(raw.seats));
-    const fallbackName = "Table " + (index + 1);
-    return {
-      id: String(raw.id || "T" + (index + 1) + "_" + Math.random().toString(36).slice(2, 7)),
-      name: String(raw.name || fallbackName).trim() || fallbackName,
-      seats: Number.isFinite(seatsNum) && seatsNum > 0 ? seatsNum : 2,
-      zone: String(raw.zone || raw.info || "").trim()
-    };
-  }
-  function normalizeTables(list) {
-    const source = Array.isArray(list) ? list : [];
-    return source.map((t2, i2) => normalizeTable(t2, i2));
-  }
+  var STOCK_KEY = tenantKey("stock_v1");
+  var STOCK_CATEGORIES_KEY = tenantKey("stock_categories_v1");
+  var PREFS_KEY = tenantKey("preferences_v1");
   function nextTableName(existingTables) {
     const tables = Array.isArray(existingTables) ? existingTables : [];
     const used = new Set(tables.map((t2) => String(t2.name || "").trim().toLowerCase()).filter(Boolean));
@@ -43980,7 +46554,20 @@ This typically indicates that your device does not have a healthy Internet conne
       const raw = localStorage.getItem(TABLES_KEY);
       if (raw !== null) {
         const list = JSON.parse(raw);
-        if (Array.isArray(list)) return normalizeTables(list);
+        if (Array.isArray(list)) {
+          const normalized = normalizeTables(list);
+          const needsTokenPersist = list.some((table, index) => {
+            const token = typeof table?.token === "string" ? table.token.replace(/[^a-z0-9]/gi, "") : "";
+            return !normalized[index] || normalized[index].token !== token;
+          });
+          if (needsTokenPersist) {
+            try {
+              localStorage.setItem(TABLES_KEY, JSON.stringify(normalized));
+            } catch (_2) {
+            }
+          }
+          return normalized;
+        }
       }
       return normalizeTables(DEFAULT_TABLES);
     } catch (e2) {
@@ -44101,14 +46688,14 @@ This typically indicates that your device does not have a healthy Internet conne
   function formatEur(n2) {
     return formatMoney(n2, getCurrencyCode());
   }
-  var QR_ORDERS_KEY = "restopilot_qr_orders_v1";
-  var CUSTOMER_KEY = "restopilot_customer_v1";
-  var DELETED_ORDERS_KEY = "restopilot_deleted_orders_v1";
-  var SETTINGS_KEY = "restopilot_settings_v1";
-  var CUSTOMERS_KEY = "restopilot_customers_v1";
-  var CASH_KEY = "restopilot_cash_v1";
-  var CASH_SESSIONS_KEY = "restopilot_cash_sessions_v1";
-  var ORDER_SEQUENCE_KEY = "restopilot_order_sequences_v1";
+  var QR_ORDERS_KEY = tenantKey("qr_orders_v1");
+  var CUSTOMER_KEY = tenantKey("customer_v1");
+  var DELETED_ORDERS_KEY = tenantKey("deleted_orders_v1");
+  var SETTINGS_KEY = tenantKey("settings_v1");
+  var CUSTOMERS_KEY = tenantKey("customers_v1");
+  var CASH_KEY = tenantKey("cash_v1");
+  var CASH_SESSIONS_KEY = tenantKey("cash_sessions_v1");
+  var ORDER_SEQUENCE_KEY = tenantKey("order_sequences_v1");
   function loadCustomers() {
     try {
       const raw = localStorage.getItem(CUSTOMERS_KEY);
@@ -44160,9 +46747,9 @@ This typically indicates that your device does not have a healthy Internet conne
     if (!key) return null;
     return loadCustomers().find((c) => phoneMatchKey(c.phone) === key) || null;
   }
-  function ensureCustomerRecord({ phone, name: name4 }) {
+  function ensureCustomerRecord({ phone, name: name5 }) {
     const p2 = normalizePhone(phone);
-    const n2 = String(name4 || "").trim();
+    const n2 = String(name5 || "").trim();
     if (!p2) return null;
     const list = loadCustomers();
     const idx = list.findIndex((c) => phonesMatch(c.phone, p2));
@@ -44195,9 +46782,9 @@ This typically indicates that your device does not have a healthy Internet conne
     } catch (e2) {
     }
   }
-  function upsertCustomer({ phone, name: name4, addPoints = 0, incrementVisit = true }) {
+  function upsertCustomer({ phone, name: name5, addPoints = 0, incrementVisit = true }) {
     const p2 = normalizePhone(phone);
-    const n2 = String(name4 || "").trim();
+    const n2 = String(name5 || "").trim();
     if (!p2) return null;
     const list = loadCustomers();
     const idx = list.findIndex((c) => phonesMatch(c.phone, p2));
@@ -44220,7 +46807,7 @@ This typically indicates that your device does not have a healthy Internet conne
     saveCustomers(list);
     return customer;
   }
-  function adjustCustomerPoints(phone, name4, delta) {
+  function adjustCustomerPoints(phone, name5, delta) {
     const p2 = normalizePhone(phone);
     const change = Math.trunc(Number(delta) || 0);
     if (!p2 || !change) return findCustomerByPhone(p2);
@@ -44231,7 +46818,7 @@ This typically indicates that your device does not have a healthy Internet conne
       list[idx] = {
         ...list[idx],
         phone: normalizePhone(list[idx].phone) || p2,
-        name: String(name4 || "").trim() || list[idx].name,
+        name: String(name5 || "").trim() || list[idx].name,
         points: Math.max(0, (Number(list[idx].points) || 0) + change),
         updatedAt: now
       };
@@ -44239,7 +46826,7 @@ This typically indicates that your device does not have a healthy Internet conne
       return list[idx];
     }
     if (change < 0) return null;
-    const customer = { phone: p2, name: String(name4 || "").trim(), points: change, visits: 0, createdAt: now, updatedAt: now };
+    const customer = { phone: p2, name: String(name5 || "").trim(), points: change, visits: 0, createdAt: now, updatedAt: now };
     list.unshift(customer);
     saveCustomers(list);
     return customer;
@@ -44343,7 +46930,7 @@ This typically indicates that your device does not have a healthy Internet conne
     return id;
   }
   function migrateOrderNumbers() {
-    const migrationKey = "restopilot_order_numbers_restaurant_month_sequence_v1";
+    const migrationKey = tenantKey("order_numbers_restaurant_month_sequence_v1");
     if (localStorage.getItem(migrationKey)) return;
     try {
       const savedOrders = JSON.parse(localStorage.getItem(ORDERS_KEY) || "[]");
@@ -44375,7 +46962,7 @@ This typically indicates that your device does not have a healthy Internet conne
         saveCashEntries(cashEntries);
         const deleted = loadDeletedOrderIds();
         localStorage.setItem(DELETED_ORDERS_KEY, JSON.stringify([...new Set([...deleted].map((id) => idMap.get(id) || id))].slice(-200)));
-        const activeOrderKeys = Array.from({ length: localStorage.length }, (_2, index) => localStorage.key(index)).filter((key) => key && key.startsWith("restopilot_active_qr_order_"));
+        const activeOrderKeys = Array.from({ length: localStorage.length }, (_2, index) => localStorage.key(index)).filter((key) => key && key.startsWith(tenantKey("active_qr_order_")));
         activeOrderKeys.forEach((key) => {
           const oldId = localStorage.getItem(key);
           if (idMap.has(oldId)) localStorage.setItem(key, idMap.get(oldId));
@@ -44692,7 +47279,7 @@ ${xrefOffset}
     return Math.floor((spend + Number.EPSILON * Math.max(1, Math.abs(spend))) / rules.amount) * rules.points;
   }
   function migrateLoyaltyRule() {
-    const migrationKey = "restopilot_loyalty_usd_10_for_1_v1";
+    const migrationKey = tenantKey("loyalty_usd_10_for_1_v1");
     if (localStorage.getItem(migrationKey)) return;
     const settings = loadSettings();
     settings.loyalty = { ...settings.loyalty, amount: 10, points: 1, currency: settings.currency || "USD" };
@@ -45261,7 +47848,7 @@ ${xrefOffset}
   var MOBILE_NAV = ["dashboard", "comptoir", "commandes", "tables", "caisse"];
   var EXTRA_ROUTES = ["notifications"];
   var isKnownRoute = (id) => NAV_ITEMS.some((n2) => n2.id === id) || EXTRA_ROUTES.includes(id);
-  var ROUTE_KEY = "restopilot_route_v1";
+  var ROUTE_KEY = tenantKey("route_v1");
   function getInitialRoute() {
     try {
       const saved = localStorage.getItem(ROUTE_KEY);
@@ -45274,24 +47861,23 @@ ${xrefOffset}
     return "dashboard";
   }
   function AdminLogin() {
+    const restaurantId = getRestaurantId();
     const [username, setUsername] = (0, import_react3.useState)("admin");
     const [password, setPassword] = (0, import_react3.useState)("");
     const [busy, setBusy] = (0, import_react3.useState)(false);
     const [error, setError] = (0, import_react3.useState)("");
-    const [query, setQuery] = (0, import_react3.useState)("");
-    const [statusFilter, setStatusFilter] = (0, import_react3.useState)("tous");
-    const [planFilter, setPlanFilter] = (0, import_react3.useState)("tous");
-    const [editing, setEditing] = (0, import_react3.useState)(null);
     const submit = async (event) => {
       event.preventDefault();
       setError("");
-      if (username.trim().toLowerCase() !== "admin") {
+      const identifier = username.trim().toLowerCase();
+      const email = identifier === "admin" ? ADMIN_EMAIL : identifier;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         setError("Identifiant ou mot de passe incorrect.");
         return;
       }
       setBusy(true);
       try {
-        await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
+        await signInWithEmailAndPassword(auth, email, password);
       } catch (_2) {
         setError("Identifiant ou mot de passe incorrect.");
         setPassword("");
@@ -45303,11 +47889,11 @@ ${xrefOffset}
     <main className="auth-screen">
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div>
-        <p className="auth-eyebrow">ESPACE RESTAURANT</p>
+        <p className="auth-eyebrow">ESPACE RESTAURANT${restaurantId !== DEFAULT_RESTAURANT_ID ? " \xB7 " + restaurantId.toUpperCase() : ""}</p>
         <h1 id="auth-title">Connexion administrateur</h1>
         <p className="auth-description">Connecte-toi pour accéder aux commandes, aux stocks et aux données synchronisées.</p>
         <form className="auth-form" onSubmit=${submit}>
-          <label htmlFor="admin-username">Identifiant</label>
+          <label htmlFor="admin-username">Identifiant ou e-mail</label>
           <input id="admin-username" name="username" autoComplete="username" value=${username} onInput=${(e2) => setUsername(e2.target.value)} required />
           <label htmlFor="admin-password">Mot de passe</label>
           <input id="admin-password" name="password" type="password" autoComplete="current-password" value=${password} onInput=${(e2) => setPassword(e2.target.value)} required />
@@ -45323,38 +47909,71 @@ ${xrefOffset}
     const [user, setUser] = (0, import_react3.useState)(void 0);
     const [ready, setReady] = (0, import_react3.useState)(false);
     const [suspended, setSuspended] = (0, import_react3.useState)(false);
+    const [denied, setDenied] = (0, import_react3.useState)("");
+    const restaurantId = getRestaurantId();
     (0, import_react3.useEffect)(() => onAuthStateChanged(auth, async (currentUser) => {
       if (!currentUser) {
         stopFirestoreSync();
         setUser(null);
+        setDenied("");
+        setSuspended(false);
         setReady(true);
         return;
       }
-      if (currentUser.uid !== ADMIN_UID) {
-        await signOut(auth);
-        setUser(null);
+      const superAdminMode = new URLSearchParams(window.location.search).has("superadmin");
+      const isPlatformAdmin = currentUser.uid === ADMIN_UID;
+      if (superAdminMode) {
+        stopFirestoreSync();
+        if (!isPlatformAdmin) {
+          setDenied("superadmin");
+          setSuspended(false);
+          setUser(currentUser);
+          setReady(true);
+          return;
+        }
+        setDenied("");
+        setSuspended(false);
+        setUser(currentUser);
         setReady(true);
         return;
       }
       setReady(false);
-      const superAdminMode = new URLSearchParams(window.location.search).has("superadmin");
-      if (!superAdminMode) {
+      if (!isPlatformAdmin) {
+        const emailKey = memberEmailKey(currentUser.email);
+        let allowed = false;
+        let checkFailed = false;
         try {
-          const statusDoc = await getDoc(Ye(db, "platform", "directory", "restaurants", "restopilot"));
-          if (statusDoc.exists() && statusDoc.data().status === "suspendu") {
-            stopFirestoreSync();
-            setSuspended(true);
-            setUser(currentUser);
-            setReady(true);
-            return;
-          }
+          allowed = !!emailKey && (await getDoc(Ye(db, "restaurants", restaurantId, "members", emailKey))).exists();
         } catch (error) {
-          console.warn("[RestoPilot] V\xE9rification du statut restaurant impossible.", error);
+          checkFailed = true;
+          console.warn("[RestoPilot] V\xE9rification des droits d\u2019acc\xE8s impossible.", error);
+        }
+        if (!allowed) {
+          stopFirestoreSync();
+          setDenied(checkFailed ? "check" : "restaurant");
+          setSuspended(false);
+          setUser(currentUser);
+          setReady(true);
+          return;
         }
       }
-      setSuspended(false);
       try {
-        await startFirestoreSync(db, currentUser);
+        const statusDoc = await getDoc(Ye(db, "platform", "directory", "restaurants", restaurantId));
+        if (statusDoc.exists() && statusDoc.data().status === "suspendu") {
+          stopFirestoreSync();
+          setSuspended(true);
+          setDenied("");
+          setUser(currentUser);
+          setReady(true);
+          return;
+        }
+      } catch (error) {
+        console.warn("[RestoPilot] V\xE9rification du statut restaurant impossible.", error);
+      }
+      setSuspended(false);
+      setDenied("");
+      try {
+        await startFirestoreSync(db, currentUser, restaurantId);
         PRODUCTS = loadProducts();
         saveProducts(PRODUCTS);
         TABLES = loadTables();
@@ -45365,22 +47984,41 @@ ${xrefOffset}
       }
       setUser(currentUser);
       setReady(true);
-    }), []);
+    }), [restaurantId]);
     if (!ready || user === void 0) return html`<main className="auth-screen"><p className="auth-loading">Chargement de RestoPilot…</p></main>`;
     if (!user) return html`<${AdminLogin} />`;
+    if (denied) {
+      const titles = {
+        superadmin: "Acc\xE8s r\xE9serv\xE9",
+        restaurant: "Acc\xE8s non autoris\xE9",
+        check: "V\xE9rification impossible"
+      };
+      const messages = {
+        superadmin: "Le portail plateforme est r\xE9serv\xE9 au compte super administrateur.",
+        restaurant: `Ce compte n\u2019a pas acc\xE8s \xE0 l\u2019espace du restaurant \xAB ${restaurantId} \xBB. Demandez au g\xE9rant de vous ajouter \xE0 la liste des membres du restaurant.`,
+        check: "Impossible de v\xE9rifier vos droits d\u2019acc\xE8s pour le moment. V\xE9rifiez votre connexion puis rechargez la page."
+      };
+      return html`<main className="auth-screen"><section className="auth-card"><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">ACCÈS RESTREINT</p><h1>${titles[denied] || "Acc\xE8s refus\xE9"}</h1><p className="auth-description">${messages[denied] || ""}</p><button className="auth-submit" onClick=${() => signOut(auth)}>Se déconnecter</button></section></main>`;
+    }
     if (new URLSearchParams(window.location.search).has("superadmin")) return html`<${SuperAdminPortal} />`;
     if (suspended) return html`<main className="auth-screen"><section className="auth-card"><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">ACCÈS SUSPENDU</p><h1>Compte restaurant suspendu</h1><p className="auth-description">L’accès à cet espace a été suspendu par l’administrateur de la plateforme. Contacte le support RestoPilot pour rétablir l’accès.</p><button className="auth-submit" onClick=${() => signOut(auth)}>Se déconnecter</button></section></main>`;
     return html`<${App} />`;
   }
+  function normalizeMemberEmailList(value) {
+    return [...new Set(String(value || "").split(/[\s,;]+/).map(memberEmailKey).filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
+  }
   function SuperAdminPortal() {
+    const dialog = useDialog();
     const [restaurants, setRestaurants] = (0, import_react3.useState)([]);
     const [busy, setBusy] = (0, import_react3.useState)(false);
     const [error, setError] = (0, import_react3.useState)("");
-    const [query, setQuery] = (0, import_react3.useState)("");
+    const [query2, setQuery] = (0, import_react3.useState)("");
     const [statusFilter, setStatusFilter] = (0, import_react3.useState)("tous");
     const [planFilter, setPlanFilter] = (0, import_react3.useState)("tous");
     const [editing, setEditing] = (0, import_react3.useState)(null);
-    const [form, setForm] = (0, import_react3.useState)({ id: "", name: "", email: "", plan: "Essentiel" });
+    const [editingMembers, setEditingMembers] = (0, import_react3.useState)("");
+    const [membersBusy, setMembersBusy] = (0, import_react3.useState)(false);
+    const [form, setForm] = (0, import_react3.useState)({ id: "", name: "", email: "", password: "", plan: "Essentiel" });
     (0, import_react3.useEffect)(() => {
       const directory = collection(db, "platform", "directory", "restaurants");
       const stop = onSnapshot(directory, (snap) => {
@@ -45395,6 +48033,12 @@ ${xrefOffset}
             updatedAt: serverTimestamp(),
             migratedFromExistingApp: true
           }, { merge: true }).catch((e2) => setError("Import du restaurant existant impossible : " + e2.message));
+          const adminKey = memberEmailKey(ADMIN_EMAIL);
+          setDoc(Ye(db, "restaurants", "restopilot", "members", adminKey), {
+            email: adminKey,
+            role: "owner",
+            updatedAt: serverTimestamp()
+          }, { merge: true }).catch((e2) => setError("Cr\xE9ation du membre administrateur impossible : " + e2.message));
         }
       }, (e2) => setError("Chargement impossible : " + e2.message));
       return stop;
@@ -45403,15 +48047,51 @@ ${xrefOffset}
       event.preventDefault();
       setError("");
       setBusy(true);
-      const id = form.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-");
+      const id = form.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-+|-+$/g, "");
       if (!id || !form.name.trim()) {
         setError("Ajoute un identifiant et un nom de restaurant.");
         setBusy(false);
         return;
       }
+      const contactEmail = memberEmailKey(form.email);
+      const validContactEmail = contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
+      const password = String(form.password || "");
+      if (password && !validContactEmail) {
+        setError("Renseigne l\u2019e-mail administrateur pour cr\xE9er le compte.");
+        setBusy(false);
+        return;
+      }
+      if (password && password.length < 6) {
+        setError("Le mot de passe doit contenir au moins 6 caract\xE8res.");
+        setBusy(false);
+        return;
+      }
       try {
+        if (password) {
+          try {
+            await createUserWithEmailAndPassword(qrAuth, contactEmail, password);
+            await signOut(qrAuth);
+          } catch (authError) {
+            if (authError?.code !== "auth/email-already-in-use") throw authError;
+          }
+        }
         await setDoc(Ye(db, "platform", "directory", "restaurants", id), { name: form.name.trim(), email: form.email.trim(), plan: form.plan, status: "actif", createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
-        setForm({ id: "", name: "", email: "", plan: "Essentiel" });
+        if (validContactEmail) {
+          await setDoc(Ye(db, "restaurants", id, "members", contactEmail), { email: contactEmail, role: "owner", updatedAt: serverTimestamp() }, { merge: true });
+        }
+        const initialSettings = {
+          ...DEFAULT_SETTINGS,
+          restaurantName: form.name.trim(),
+          phone: "",
+          socials: { ...DEFAULT_SETTINGS.socials },
+          loyalty: { ...DEFAULT_SETTINGS.loyalty }
+        };
+        await setDoc(Ye(db, "restaurants", id, "localData", tenantKey("settings_v1", id)), {
+          value: JSON.stringify(initialSettings),
+          updatedAt: serverTimestamp(),
+          updatedBy: ADMIN_UID
+        }, { merge: true });
+        setForm({ id: "", name: "", email: "", password: "", plan: "Essentiel" });
       } catch (e2) {
         setError("Enregistrement refus\xE9 : " + e2.message);
       } finally {
@@ -45419,12 +48099,34 @@ ${xrefOffset}
       }
     };
     const toggle = async (restaurant) => {
-      const status = restaurant.status === "suspendu" ? "actif" : "suspendu";
-      if (!window.confirm(`${status === "suspendu" ? "Suspendre" : "R\xE9activer"} \xAB ${restaurant.name} \xBB ?`)) return;
+      const nextStatus = restaurant.status === "suspendu" ? "actif" : "suspendu";
+      const confirmed = await dialog.confirm({
+        title: nextStatus === "suspendu" ? "Suspendre le restaurant ?" : "R\xE9activer le restaurant ?",
+        message: nextStatus === "suspendu" ? `\xAB ${restaurant.name} \xBB ne sera plus accessible \xE0 ses \xE9quipes jusqu\u2019\xE0 sa r\xE9activation.` : `\xAB ${restaurant.name} \xBB redeviendra accessible \xE0 ses \xE9quipes.`,
+        confirmLabel: nextStatus === "suspendu" ? "Suspendre" : "R\xE9activer",
+        tone: nextStatus === "suspendu" ? "danger" : "default"
+      });
+      if (!confirmed) return;
       try {
-        await setDoc(Ye(db, "platform", "directory", "restaurants", restaurant.id), { status, updatedAt: serverTimestamp() }, { merge: true });
+        await setDoc(Ye(db, "platform", "directory", "restaurants", restaurant.id), { status: nextStatus, updatedAt: serverTimestamp() }, { merge: true });
       } catch (e2) {
         setError("Mise \xE0 jour refus\xE9e : " + e2.message);
+      }
+    };
+    const openEdit = async (restaurant) => {
+      setError("");
+      setEditing({ id: restaurant.id, name: restaurant.name || "", email: restaurant.email || "", plan: restaurant.plan || "Essentiel" });
+      setEditingMembers("");
+      setMembersBusy(true);
+      try {
+        const snap = await getDocs(collection(db, "restaurants", restaurant.id, "members"));
+        const emails = snap.docs.map((item) => item.id);
+        if (!emails.length && restaurant.email) emails.push(memberEmailKey(restaurant.email));
+        setEditingMembers(emails.join(", "));
+      } catch (e2) {
+        setError("Lecture des membres impossible : " + e2.message);
+      } finally {
+        setMembersBusy(false);
       }
     };
     const updateRestaurant = async (event) => {
@@ -45432,7 +48134,21 @@ ${xrefOffset}
       setBusy(true);
       setError("");
       try {
-        await setDoc(Ye(db, "platform", "directory", "restaurants", editing.id), { name: editing.name.trim(), email: editing.email.trim(), plan: editing.plan, updatedAt: serverTimestamp() }, { merge: true });
+        const id = editing.id;
+        const contactEmail = memberEmailKey(editing.email);
+        await setDoc(Ye(db, "platform", "directory", "restaurants", id), { name: editing.name.trim(), email: editing.email.trim(), plan: editing.plan, updatedAt: serverTimestamp() }, { merge: true });
+        const desired = new Set(normalizeMemberEmailList(editingMembers));
+        if (contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) desired.add(contactEmail);
+        const currentSnap = await getDocs(collection(db, "restaurants", id, "members"));
+        const current = new Set(currentSnap.docs.map((item) => item.id));
+        for (const email of desired) {
+          if (!current.has(email)) {
+            await setDoc(Ye(db, "restaurants", id, "members", email), { email, role: "owner", updatedAt: serverTimestamp() }, { merge: true });
+          }
+        }
+        for (const email of current) {
+          if (!desired.has(email)) await deleteDoc(Ye(db, "restaurants", id, "members", email));
+        }
         setEditing(null);
       } catch (e2) {
         setError("Modification refus\xE9e : " + e2.message);
@@ -45441,23 +48157,30 @@ ${xrefOffset}
       }
     };
     const remove = async (restaurant) => {
-      if (!window.confirm(`Supprimer la fiche \xAB ${restaurant.name} \xBB ?`)) return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer le restaurant ?",
+        message: `La fiche \xAB ${restaurant.name} \xBB sera d\xE9finitivement supprim\xE9e de la console plateforme.`,
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       try {
         await deleteDoc(Ye(db, "platform", "directory", "restaurants", restaurant.id));
       } catch (e2) {
         setError("Suppression refus\xE9e : " + e2.message);
       }
     };
-    const visibleRestaurants = restaurants.filter((r) => `${r.name} ${r.id} ${r.email || ""}`.toLowerCase().includes(query.toLowerCase()) && (statusFilter === "tous" || (r.status || "actif") === statusFilter) && (planFilter === "tous" || (r.plan || "Essentiel") === planFilter));
+    const visibleRestaurants = restaurants.filter((r) => `${r.name} ${r.id} ${r.email || ""}`.toLowerCase().includes(query2.toLowerCase()) && (statusFilter === "tous" || (r.status || "actif") === statusFilter) && (planFilter === "tous" || (r.plan || "Essentiel") === planFilter));
     const formatDate = (value) => value?.toDate ? value.toDate().toLocaleDateString("fr-FR") : "\u2014";
+    const appBaseUrl = window.location.origin + window.location.pathname;
     return html`<main className="superadmin-page"><header className="superadmin-header"><div><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">CONSOLE PLATEFORME</p><h1>Gestion des restaurants</h1><p className="auth-description">Gère les établissements inscrits sur RestoPilot.</p></div><button className="btn btn-secondary" onClick=${() => {
       window.history.replaceState({}, "", window.location.pathname);
       window.location.reload();
     }}>Quitter le portail</button></header>
     <section className="superadmin-stats"><article><span>Établissements</span><strong>${restaurants.length}</strong></article><article><span>Actifs</span><strong>${restaurants.filter((r) => r.status !== "suspendu").length}</strong></article><article><span>Suspendus</span><strong>${restaurants.filter((r) => r.status === "suspendu").length}</strong></article></section>
-    <section className="superadmin-card"><h2>Ajouter un restaurant</h2><form className="superadmin-form" onSubmit=${save}><label>Identifiant<input required value=${form.id} onInput=${(e2) => setForm({ ...form, id: e2.target.value })} placeholder="restaurant-kinshasa" /></label><label>Nom<input required value=${form.name} onInput=${(e2) => setForm({ ...form, name: e2.target.value })} placeholder="Le Comptoir" /></label><label>Courriel de contact<input type="email" value=${form.email} onInput=${(e2) => setForm({ ...form, email: e2.target.value })} placeholder="contact@restaurant.cd" /></label><label>Offre<select value=${form.plan} onChange=${(e2) => setForm({ ...form, plan: e2.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><button className="auth-submit" disabled=${busy}>${busy ? "Enregistrement\u2026" : "Ajouter le restaurant"}</button></form>${error ? html`<p className="auth-error" role="alert">${error}</p>` : null}</section>
-    <section className="superadmin-card"><div className="superadmin-list-head"><h2>Établissements</h2><span>${visibleRestaurants.length} affiché(s) · ${restaurants.length} au total</span></div><div className="superadmin-filters"><input aria-label="Rechercher un restaurant" placeholder="Rechercher nom, identifiant ou courriel" value=${query} onInput=${(e2) => setQuery(e2.target.value)} /><select aria-label="Filtrer par état" value=${statusFilter} onChange=${(e2) => setStatusFilter(e2.target.value)}><option value="tous">Tous les états</option><option value="actif">Actifs</option><option value="suspendu">Suspendus</option></select><select aria-label="Filtrer par offre" value=${planFilter} onChange=${(e2) => setPlanFilter(e2.target.value)}><option value="tous">Toutes les offres</option><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></div>${visibleRestaurants.length ? html`<div className="superadmin-table-wrap"><table className="superadmin-table"><thead><tr><th>Restaurant</th><th>Contact</th><th>Offre</th><th>État</th><th>Créé · modifié</th><th>Actions</th></tr></thead><tbody>${visibleRestaurants.map((r) => html`<tr><td><strong>${r.name || r.id}</strong><small>${r.id}</small></td><td>${r.email || "\u2014"}</td><td>${r.plan || "Essentiel"}</td><td><span className=${"superadmin-status " + (r.status === "suspendu" ? "is-suspended" : "")}>${r.status || "actif"}</span></td><td>${formatDate(r.createdAt)} · ${formatDate(r.updatedAt)}</td><td><div className="superadmin-actions"><button className="btn btn-secondary" onClick=${() => setEditing({ id: r.id, name: r.name || "", email: r.email || "", plan: r.plan || "Essentiel" })}>Modifier</button><button className="btn btn-secondary" onClick=${() => toggle(r)}>${r.status === "suspendu" ? "R\xE9activer" : "Suspendre"}</button><button className="btn btn-secondary" onClick=${() => remove(r)}>Supprimer</button></div></td></tr>`)}</tbody></table></div>` : html`<p className="superadmin-empty">${restaurants.length ? "Aucun r\xE9sultat avec ces filtres." : "Aucun restaurant enregistr\xE9 pour l\u2019instant."}</p>`}</section>
-    ${editing ? html`<div className="modal-backdrop"><section className="superadmin-card superadmin-edit" role="dialog" aria-modal="true" aria-labelledby="superadmin-edit-title"><h2 id="superadmin-edit-title">Modifier ${editing.name}</h2><form className="superadmin-form" onSubmit=${updateRestaurant}><label>Nom<input required value=${editing.name} onInput=${(e2) => setEditing({ ...editing, name: e2.target.value })} /></label><label>Courriel<input type="email" value=${editing.email} onInput=${(e2) => setEditing({ ...editing, email: e2.target.value })} /></label><label>Offre<select value=${editing.plan} onChange=${(e2) => setEditing({ ...editing, plan: e2.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><div className="superadmin-actions"><button type="button" className="btn btn-secondary" onClick=${() => setEditing(null)}>Annuler</button><button className="auth-submit" disabled=${busy}>Enregistrer</button></div></form></section></div>` : null}
+    <section className="superadmin-card"><h2>Ajouter un restaurant</h2><form className="superadmin-form" onSubmit=${save}><label>Identifiant<input required value=${form.id} onInput=${(e2) => setForm({ ...form, id: e2.target.value })} placeholder="restaurant-kinshasa" /></label><label>Nom<input required value=${form.name} onInput=${(e2) => setForm({ ...form, name: e2.target.value })} placeholder="Le Comptoir" /></label><label>Courriel de contact (accès administrateur)<input type="email" value=${form.email} onInput=${(e2) => setForm({ ...form, email: e2.target.value })} placeholder="contact@restaurant.cd" /></label><label>Mot de passe administrateur (optionnel, crée le compte Firebase)<input type="password" autoComplete="new-password" value=${form.password} onInput=${(e2) => setForm({ ...form, password: e2.target.value })} placeholder="6 caractères minimum" /></label><label>Offre<select value=${form.plan} onChange=${(e2) => setForm({ ...form, plan: e2.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><button className="auth-submit" disabled=${busy}>${busy ? "Enregistrement\u2026" : "Ajouter le restaurant"}</button></form>${error ? html`<p className="auth-error" role="alert">${error}</p>` : null}</section>
+    <section className="superadmin-card"><div className="superadmin-list-head"><h2>Établissements</h2><span>${visibleRestaurants.length} affiché(s) · ${restaurants.length} au total</span></div><div className="superadmin-filters"><input aria-label="Rechercher un restaurant" placeholder="Rechercher nom, identifiant ou courriel" value=${query2} onInput=${(e2) => setQuery(e2.target.value)} /><select aria-label="Filtrer par état" value=${statusFilter} onChange=${(e2) => setStatusFilter(e2.target.value)}><option value="tous">Tous les états</option><option value="actif">Actifs</option><option value="suspendu">Suspendus</option></select><select aria-label="Filtrer par offre" value=${planFilter} onChange=${(e2) => setPlanFilter(e2.target.value)}><option value="tous">Toutes les offres</option><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></div>${visibleRestaurants.length ? html`<div className="superadmin-table-wrap"><table className="superadmin-table"><thead><tr><th>Restaurant</th><th>Contact</th><th>Offre</th><th>État</th><th>Créé · modifié</th><th>Actions</th></tr></thead><tbody>${visibleRestaurants.map((r) => html`<tr><td><strong>${r.name || r.id}</strong><small>${r.id}</small></td><td>${r.email || "\u2014"}</td><td>${r.plan || "Essentiel"}</td><td><span className=${"superadmin-status " + (r.status === "suspendu" ? "is-suspended" : "")}>${r.status || "actif"}</span></td><td>${formatDate(r.createdAt)} · ${formatDate(r.updatedAt)}</td><td><div className="superadmin-actions"><button className="btn btn-secondary" onClick=${() => openEdit(r)}>Modifier</button><button className="btn btn-secondary" onClick=${() => toggle(r)}>${r.status === "suspendu" ? "R\xE9activer" : "Suspendre"}</button><button className="btn btn-secondary" onClick=${() => remove(r)}>Supprimer</button></div></td></tr>`)}</tbody></table></div>` : html`<p className="superadmin-empty">${restaurants.length ? "Aucun r\xE9sultat avec ces filtres." : "Aucun restaurant enregistr\xE9 pour l\u2019instant."}</p>`}</section>
+    ${editing ? html`<div className="modal-backdrop"><section className="superadmin-card superadmin-edit" role="dialog" aria-modal="true" aria-labelledby="superadmin-edit-title"><h2 id="superadmin-edit-title">Modifier ${editing.name}</h2><form className="superadmin-form" onSubmit=${updateRestaurant}><label>Nom<input required value=${editing.name} onInput=${(e2) => setEditing({ ...editing, name: e2.target.value })} /></label><label>Courriel de contact (accès administrateur)<input type="email" value=${editing.email} onInput=${(e2) => setEditing({ ...editing, email: e2.target.value })} /></label><label>Accès autorisés (e-mails séparés par des virgules)<input value=${editingMembers} disabled=${membersBusy} onInput=${(e2) => setEditingMembers(e2.target.value)} placeholder="gerant@resto.cd, staff@resto.cd" /></label><label>Offre<select value=${editing.plan} onChange=${(e2) => setEditing({ ...editing, plan: e2.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><p className="superadmin-note">Lien de l’espace restaurant : ${appBaseUrl}?restaurant=${editing.id}<br />Les membres sans compte doivent être créés dans Firebase Authentication (ou via le mot de passe à la création du restaurant).</p><div className="superadmin-actions"><button type="button" className="btn btn-secondary" onClick=${() => setEditing(null)}>Annuler</button><button className="auth-submit" disabled=${busy || membersBusy}>Enregistrer</button></div></form></section></div>` : null}
     <p className="superadmin-note">Connecté avec le compte administrateur Firebase autorisé.</p></main>`;
   }
   function App() {
@@ -45543,23 +48266,30 @@ ${xrefOffset}
     }, [orderAlert]);
     (0, import_react3.useEffect)(() => {
       if (!preferences.sync) return;
-      const onIncoming = (order, announce = true) => {
-        if (!order || !order.id) return;
+      const onIncoming = (rawOrder, announce = true) => {
+        if (!rawOrder || !rawOrder.id) return;
+        const rawVersion = rawOrder.updatedAt || rawOrder.createdAt || "";
+        const knownVersion = seenOrderVersionsRef.current.get(rawOrder.id);
+        const existingBefore = loadOrders().find((existing) => existing.id === rawOrder.id) || null;
+        const existingVersionBefore = existingBefore ? existingBefore.updatedAt || existingBefore.createdAt || "" : "";
+        const priceReference = knownVersion !== void 0 || existingBefore && existingVersionBefore !== rawVersion ? existingBefore : null;
+        const order = sanitizeIncomingQrOrder(rawOrder, priceReference, PRODUCTS);
+        if (!order) return;
         if (loadDeletedOrderIds().has(order.id)) return;
-        const version4 = order.updatedAt || order.createdAt || "";
+        const version5 = order.updatedAt || order.createdAt || "";
         const previousVersion = seenOrderVersionsRef.current.get(order.id);
-        if (previousVersion === version4) return;
+        if (previousVersion === version5) return;
         const existingOrder = loadOrders().find((existing) => existing.id === order.id);
         const existingVersion = existingOrder ? existingOrder.updatedAt || existingOrder.createdAt || "" : "";
-        if (existingOrder && existingVersion === version4) {
-          seenOrderVersionsRef.current.set(order.id, version4);
+        if (existingOrder && existingVersion === version5) {
+          seenOrderVersionsRef.current.set(order.id, version5);
           return;
         }
         const incomingTime = new Date(order.updatedAt || order.createdAt || 0).getTime();
         const existingTime = new Date(existingOrder?.updatedAt || existingOrder?.createdAt || 0).getTime();
         if (existingOrder && incomingTime && existingTime && incomingTime < existingTime) return;
         if (existingOrder && (existingOrder.status === "paid" || existingOrder.status === "cancelled")) {
-          seenOrderVersionsRef.current.set(order.id, version4);
+          seenOrderVersionsRef.current.set(order.id, version5);
           return;
         }
         const isClientEdit = previousVersion !== void 0 && order.note === "Commande modifi\xE9e par le client";
@@ -45573,7 +48303,7 @@ ${xrefOffset}
           setCatalogVersion((value) => value + 1);
         }
         const storedOrder = inventoryApplied ? withInventoryApplied(order) : order;
-        seenOrderVersionsRef.current.set(order.id, version4);
+        seenOrderVersionsRef.current.set(order.id, version5);
         saveQrOrder(storedOrder);
         setOrders((prev) => {
           const next = prev.some((existing) => existing.id === order.id) ? prev.map((existing) => existing.id === order.id ? { ...existing, ...storedOrder, status: existing.status !== "new" && order.status === "new" ? existing.status : order.status } : existing) : [storedOrder, ...prev];
@@ -45583,7 +48313,7 @@ ${xrefOffset}
           const detail = order.table + " \xB7 " + order.items + " article" + (order.items > 1 ? "s" : "") + " \xB7 " + formatEur(order.total);
           const title = (isClientEdit ? "Commande QR modifi\xE9e " : "Nouvelle commande QR ") + order.id;
           setNotifications((prev) => [{
-            id: "n-qr-" + order.id + "-" + version4,
+            id: "n-qr-" + order.id + "-" + version5,
             type: "order",
             title,
             desc: detail,
@@ -45592,7 +48322,7 @@ ${xrefOffset}
           }, ...prev].slice(0, 30));
           if (preferences.notifyOrders) {
             setOrderAlert({
-              id: order.id + "-" + version4,
+              id: order.id + "-" + version5,
               title: isClientEdit ? "Commande modifi\xE9e" : "Nouvelle commande",
               detail,
               table: order.table || "Commande",
@@ -45658,7 +48388,7 @@ ${xrefOffset}
       };
       window.addEventListener("storage", onStorage);
       let initialQrSnapshot = true;
-      const stopQrInbox = onSnapshot(collection(db, "restaurants", "restopilot", "qrInbox"), (snapshot) => {
+      const stopQrInbox = onSnapshot(collection(db, "restaurants", getRestaurantId(), "qrInbox"), (snapshot) => {
         snapshot.docChanges().forEach((change) => {
           if (change.type === "removed") return;
           const order = change.doc.data();
@@ -46680,6 +49410,7 @@ ${xrefOffset}
   }
   function ComptoirPage({ onRefresh, cart, addToCart, updateQty, clearCart, cartTotal, cartCount, placeOrder, paymentConfirmation, cartOpenMobile, setCartOpenMobile, tables = TABLES, showToast = () => {
   }, catalogVersion = 0 }) {
+    const dialog = useDialog();
     const [cat, setCat] = (0, import_react3.useState)("all");
     const [q, setQ] = (0, import_react3.useState)("");
     const [products, setProducts] = (0, import_react3.useState)(() => loadProducts());
@@ -46718,15 +49449,15 @@ ${xrefOffset}
     const saveProduct = (e2) => {
       e2.preventDefault();
       if (!editingProduct) return;
-      const name4 = editName.trim();
+      const name5 = editName.trim();
       const price = Number(editPrice);
       const stock = Math.max(0, Math.floor(Number(editStock) || 0));
-      if (!name4 || !Number.isFinite(price) || price < 0) {
+      if (!name5 || !Number.isFinite(price) || price < 0) {
         showToast("V\xE9rifiez le nom et le prix du produit.", "danger", { title: "Validation" });
         return;
       }
       setProducts((prev) => {
-        const next = prev.map((p2) => p2.id === editingProduct.id ? { ...p2, name: name4, price, stock } : p2);
+        const next = prev.map((p2) => p2.id === editingProduct.id ? { ...p2, name: name5, price, stock } : p2);
         saveProducts(next);
         PRODUCTS = next;
         return next;
@@ -46734,9 +49465,15 @@ ${xrefOffset}
       setEditingProduct(null);
       showToast("Produit mis \xE0 jour.", "success", { title: "Validation" });
     };
-    const deleteProduct = () => {
+    const deleteProduct = async () => {
       if (!editingProduct) return;
-      if (!window.confirm("Supprimer le produit \xAB " + editingProduct.name + " \xBB ?")) return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer le produit ?",
+        message: "Le produit \xAB " + editingProduct.name + " \xBB sera retir\xE9 du catalogue.",
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       const id = editingProduct.id;
       setProducts((prev) => {
         const next = prev.filter((p2) => p2.id !== id);
@@ -46920,7 +49657,7 @@ ${xrefOffset}
       return firstTable ? firstTable.name : "\xC0 emporter";
     });
     const [phone, setPhone] = (0, import_react3.useState)("");
-    const [name4, setName] = (0, import_react3.useState)("");
+    const [name5, setName] = (0, import_react3.useState)("");
     const [tableCustomerName, setTableCustomerName] = (0, import_react3.useState)("");
     const [nameNeeded, setNameNeeded] = (0, import_react3.useState)(false);
     const [knownCustomer, setKnownCustomer] = (0, import_react3.useState)(null);
@@ -46976,7 +49713,7 @@ ${xrefOffset}
           return;
         }
         const found = findCustomerByPhone(norm) || (knownCustomer && phonesMatch(knownCustomer.phone, norm) ? knownCustomer : null) || getCustomerStats().find((customer) => phonesMatch(customer.phone, norm));
-        if (!found && name4.trim().length < 2) {
+        if (!found && name5.trim().length < 2) {
           setError("Nouveau num\xE9ro : entrez le nom du client.");
           setNameNeeded(true);
           return;
@@ -46984,7 +49721,7 @@ ${xrefOffset}
         result = placeOrder({
           saleType: "client",
           phone: norm,
-          name: found && found.name ? found.name : name4.trim(),
+          name: found && found.name ? found.name : name5.trim(),
           paymentMethod,
           paymentStatus: encaisser ? "paid" : "new",
           pointsRedeemed: pointsToUse
@@ -47100,7 +49837,7 @@ ${xrefOffset}
           ${nameNeeded && !knownCustomer ? html`
             <div className="field" style=${{ marginBottom: 0 }}>
               <label className="field-label" htmlFor=${"sale-name-" + (embedded ? "m" : "d")}>Nom du client (nouveau)</label>
-              <input className="input" id=${"sale-name-" + (embedded ? "m" : "d")} type="text" placeholder="Entrez le nom du client" value=${name4} onInput=${(e2) => setName(e2.target.value)} autoComplete="name" />
+              <input className="input" id=${"sale-name-" + (embedded ? "m" : "d")} type="text" placeholder="Entrez le nom du client" value=${name5} onInput=${(e2) => setName(e2.target.value)} autoComplete="name" />
               <p className="field-hint">Nouveau numéro : le nom sera enregistré.</p>
             </div>
           ` : null}
@@ -47153,6 +49890,7 @@ ${xrefOffset}
   }
   function OrdersPage({ orders, setOrders, setCashEntries, updateOrderStatus, onRefresh, showToast = () => {
   } }) {
+    const dialog = useDialog();
     const [filter, setFilter] = (0, import_react3.useState)("all");
     const [q, setQ] = (0, import_react3.useState)("");
     const [selected, setSelected] = (0, import_react3.useState)(null);
@@ -47193,13 +49931,19 @@ ${xrefOffset}
       const labels = { prep: "Commande mise en pr\xE9paration.", ready: "Commande pr\xEAte.", paid: "Le paiement a bien \xE9t\xE9 encaiss\xE9.", cancelled: "Commande annul\xE9e." };
       showToast(labels[status] || "Commande mise \xE0 jour.", status === "cancelled" ? "warning" : "success", { title: "Validation" });
     };
-    const deleteOrder = (id) => {
+    const deleteOrder = async (id) => {
       const target = orders.find((o) => o.id === id);
       if (target?.status === "paid") {
         showToast("Une commande pay\xE9e ne peut pas \xEAtre supprim\xE9e.", "warning", { title: "Action impossible" });
         return;
       }
-      if (!window.confirm("Supprimer la commande " + id + " ?")) return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer la commande ?",
+        message: "La commande " + id + " sera supprim\xE9e d\xE9finitivement.",
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       if (target && target.status !== "cancelled") {
         adjustCustomerPoints(target.customer?.phone, target.customer?.name, -pointsForOrder(target));
         if (target.lines?.length) applyInventoryDelta([], target.lines);
@@ -47218,14 +49962,27 @@ ${xrefOffset}
       setSelected((prev) => prev && prev.id === id ? null : prev);
       showToast("Commande " + id + " supprim\xE9e.", "success", { title: "Validation" });
     };
-    const cancelOrder = (order) => {
+    const cancelOrder = async (order) => {
       if (!order) return;
       if (order.status === "cancelled") return;
-      if (!window.confirm("Annuler la commande " + order.id + " ?")) return;
+      const confirmed = await dialog.confirm({
+        title: "Annuler la commande ?",
+        message: "La commande " + order.id + " sera marqu\xE9e comme annul\xE9e.",
+        confirmLabel: "Annuler la commande",
+        cancelLabel: "Retour",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       let reversePoints = order.status !== "paid";
       let refundRedemption = false;
       if (order.status === "paid") {
-        const refund = window.confirm("Cette commande est d\xE9j\xE0 encaiss\xE9e. Enregistrer un remboursement ?");
+        const refund = await dialog.confirm({
+          title: "Enregistrer un remboursement ?",
+          message: "Cette commande est d\xE9j\xE0 encaiss\xE9e. Enregistrer un remboursement en caisse et rendre les points utilis\xE9s ?",
+          confirmLabel: "Rembourser",
+          cancelLabel: "Non",
+          tone: "danger"
+        });
         reversePoints = refund;
         refundRedemption = refund && pointsRedeemedForOrder(order) > 0;
         if (refund) {
@@ -47282,34 +50039,6 @@ ${xrefOffset}
       setSelected((prev) => prev && prev.id === order.id ? cancelledOrder : prev);
       showToast("Commande " + order.id + " annul\xE9e.", "warning", { title: "Validation" });
     };
-    const editCustomer = (order) => {
-      const currentName = order.customer && order.customer.name || "";
-      const currentPhone = order.customer && order.customer.phone || "";
-      const name4 = window.prompt("Nom du client :", currentName);
-      if (name4 === null) return;
-      const phone = window.prompt("Num\xE9ro du client :", currentPhone);
-      if (phone === null) return;
-      const customer = { name: name4.trim(), phone: normalizePhone(phone) };
-      const orderPoints = pointsForOrder(order);
-      const orderRedemption = pointsRedeemedForOrder(order);
-      if (!phonesMatch(currentPhone, customer.phone)) {
-        adjustCustomerPoints(currentPhone, currentName, -orderPoints + orderRedemption);
-        adjustCustomerPoints(customer.phone, customer.name, orderPoints - orderRedemption);
-      }
-      const updatedOrders = orders.map((o) => o.id === order.id ? { ...o, customer } : o);
-      setOrders(updatedOrders);
-      saveOrders(updatedOrders);
-      const stored = loadQrOrders();
-      const idx = stored.findIndex((o) => o.id === order.id);
-      if (idx >= 0) {
-        stored[idx] = { ...stored[idx], customer };
-        saveQrOrders(stored);
-      } else {
-        saveQrOrder({ ...order, customer });
-      }
-      setSelected((prev) => prev && prev.id === order.id ? { ...prev, customer } : prev);
-      showToast("Client mis \xE0 jour.", "success", { title: "Validation" });
-    };
     const filters = [
       { id: "all", label: "Toutes" },
       { id: "new", label: "Nouvelles" },
@@ -47339,16 +50068,23 @@ ${xrefOffset}
       setEditLines((prev) => prev.map((l2, i2) => i2 === idx ? { ...l2, ...patch } : l2));
     };
     const addEditLine = () => setEditLines((prev) => [...prev, { name: "", qty: 1, price: 0 }]);
-    const removeEditLine = (idx) => {
+    const removeEditLine = async (idx) => {
       const line = editLines[idx];
-      if (!line || !window.confirm("Supprimer \xAB " + line.name + " \xBB de cette commande ?")) return;
+      if (!line) return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer cet article ?",
+        message: "\xAB " + (line.name || "Article") + " \xBB sera retir\xE9 de la commande.",
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       setEditLines((prev) => prev.filter((_2, i2) => i2 !== idx));
     };
-    const saveOrderEdits = () => {
+    const saveOrderEdits = async () => {
       if (!selected) return;
       const cleaned = editLines.map((l2) => ({ name: String(l2.name || "").trim(), qty: Math.max(1, Math.floor(Number(l2.qty) || 0)), price: Math.max(0, Number(l2.price) || 0) })).filter((l2) => l2.name);
       if (cleaned.length === 0) {
-        window.alert("Ajoutez au moins un article.");
+        await dialog.alert({ title: "Commande incompl\xE8te", message: "Ajoutez au moins un article \xE0 la commande." });
         return;
       }
       const grossTotal = cleaned.reduce((s, l2) => s + l2.qty * l2.price, 0);
@@ -47652,15 +50388,18 @@ ${xrefOffset}
     const p2 = new URLSearchParams(window.location.search);
     return {
       menu: p2.get("menu") === "1",
-      table: p2.get("table") || "Table"
+      table: p2.get("table") || "Table",
+      tableToken: cleanTableToken(p2.get("t") || p2.get("tableToken") || "")
     };
   }
-  function menuUrlForTable(tableName) {
+  function menuUrlForTable(tableName, tableToken = "") {
     const url = new URL(window.location.href);
     url.search = "";
     url.hash = "";
     url.searchParams.set("menu", "1");
+    url.searchParams.set("restaurant", getRestaurantId());
     url.searchParams.set("table", tableName);
+    if (tableToken) url.searchParams.set("t", tableToken);
     return url.toString();
   }
   function QrCodeImage({ value, size = 180, label = "QR code" }) {
@@ -47691,16 +50430,7 @@ ${xrefOffset}
     }
     return html`<img className="qr-image" src=${src} width=${size} height=${size} alt=${label} />`;
   }
-  function ClientMenuPage({ tableName }) {
-    (0, import_react3.useEffect)(() => {
-      const viewport = document.querySelector('meta[name="viewport"]');
-      if (!viewport || !window.matchMedia("(max-width: 699px)").matches) return void 0;
-      const previousContent = viewport.content;
-      viewport.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
-      return () => {
-        viewport.content = previousContent;
-      };
-    }, []);
+  function ClientMenuPage({ tableName, tableToken = "" }) {
     const [cat, setCat] = (0, import_react3.useState)("all");
     const [q, setQ] = (0, import_react3.useState)("");
     const [selectedProduct, setSelectedProduct] = (0, import_react3.useState)(null);
@@ -47720,11 +50450,13 @@ ${xrefOffset}
     const [nameInput, setNameInput] = (0, import_react3.useState)("");
     const [phoneInput, setPhoneInput] = (0, import_react3.useState)("");
     const [identityError, setIdentityError] = (0, import_react3.useState)("");
-    const activeOrderKey = "restopilot_active_qr_order_" + String(tableName || "table").toLowerCase().replace(/\s+/g, "_");
+    const activeOrderKey = tenantKey("active_qr_order_" + String(tableName || "table").toLowerCase().replace(/\s+/g, "_"));
     const [activeOrderId, setActiveOrderId] = (0, import_react3.useState)("");
     const [settings, setSettings] = (0, import_react3.useState)(() => loadSettings());
+    const [resolvedTableName, setResolvedTableName] = (0, import_react3.useState)(tableName || "Table");
+    const [tableTokenStatus, setTableTokenStatus] = (0, import_react3.useState)(tableToken ? "checking" : "legacy");
     (0, import_react3.useEffect)(() => {
-      const menuRef = Ye(qrDb, "restaurants", "restopilot", "public", "menu");
+      const menuRef = Ye(qrDb, "restaurants", getRestaurantId(), "public", "menu");
       return onSnapshot(menuRef, (snapshot) => {
         if (!snapshot.exists()) return;
         const menu = snapshot.data();
@@ -47733,6 +50465,30 @@ ${xrefOffset}
         if (menu.settings && typeof menu.settings === "object") setSettings((current) => ({ ...current, ...menu.settings }));
       }, (error) => console.warn("[RestoPilot] Le menu publi\xE9 est indisponible.", error));
     }, []);
+    (0, import_react3.useEffect)(() => {
+      if (!tableToken) {
+        setTableTokenStatus("legacy");
+        return void 0;
+      }
+      let alive = true;
+      setTableTokenStatus("checking");
+      getDoc(Ye(qrDb, "restaurants", getRestaurantId(), "publicTables", tableToken)).then((snapshot) => {
+        if (!alive) return;
+        if (snapshot.exists()) {
+          const data = snapshot.data() || {};
+          const name5 = String(data.name || "").trim();
+          if (name5) setResolvedTableName(name5);
+          setTableTokenStatus("valid");
+        } else {
+          setTableTokenStatus("invalid");
+        }
+      }).catch(() => {
+        if (alive) setTableTokenStatus("unreachable");
+      });
+      return () => {
+        alive = false;
+      };
+    }, [tableToken]);
     (0, import_react3.useEffect)(() => {
       localStorage.removeItem(activeOrderKey);
     }, []);
@@ -47829,14 +50585,14 @@ ${xrefOffset}
     };
     const submitNameStep = (e2) => {
       e2.preventDefault();
-      const name4 = nameInput.trim();
+      const name5 = nameInput.trim();
       const phone = phoneInput.trim();
-      if (name4.length < 2) {
+      if (name5.length < 2) {
         setIdentityError("Veuillez entrer votre nom.");
         return;
       }
-      const saved = upsertCustomer({ phone, name: name4, addPoints: 0, incrementVisit: false }) || { name: name4, phone: normalizePhone(phone) };
-      setCustomer({ ...saved, phone: normalizePhone(phone), name: name4.trim() });
+      const saved = upsertCustomer({ phone, name: name5, addPoints: 0, incrementVisit: false }) || { name: name5, phone: normalizePhone(phone) };
+      setCustomer({ ...saved, phone: normalizePhone(phone), name: name5.trim() });
       setIdentityError("");
       setAskIdentity(false);
       setIdentityStep("phone");
@@ -47849,6 +50605,11 @@ ${xrefOffset}
       }
       setSubmittingOrder(true);
       setOrderError("");
+      if (tableToken && tableTokenStatus === "invalid") {
+        setOrderError("Ce QR code de table n\u2019est plus reconnu. Scannez le QR code affich\xE9 sur votre table ou demandez de l\u2019aide.");
+        setSubmittingOrder(false);
+        return;
+      }
       const now = /* @__PURE__ */ new Date();
       const isEdit = !!activeOrderId;
       const orderId = activeOrderId || `${createOrderNumber(now)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
@@ -47861,7 +50622,7 @@ ${xrefOffset}
       const previousLines = previousOrder?.lines || [];
       const order = {
         id: orderId,
-        table: tableName || "Table",
+        table: resolvedTableName || tableName || "Table",
         items: cart.reduce((s, l2) => s + l2.qty, 0),
         total: orderTotal,
         status: preservedStatus,
@@ -47869,25 +50630,34 @@ ${xrefOffset}
         channel: "QR",
         note: isEdit ? "Commande modifi\xE9e par le client" : "",
         vatRate: getVatRate(),
-        lines: cart.map((l2) => ({ name: l2.name, qty: l2.qty, price: l2.price })),
+        lines: cart.map((l2) => ({ id: l2.id, name: l2.name, qty: l2.qty, price: l2.price })),
         createdAt: previousOrder?.createdAt || now.toISOString(),
         updatedAt: now.toISOString(),
         source: "qr-menu",
         customer: { name: customer.name, phone: customer.phone },
         pointsEarned: earned
       };
-      const remoteOrder = { ...order, status: "new", createdAt: order.createdAt };
       try {
         if (!qrAuth.currentUser) await signInAnonymously(qrAuth);
-        const remoteKey = "restopilot_qr_remote_" + orderId;
+        const clientUid = qrAuth.currentUser?.uid || "";
+        if (!clientUid) throw new Error("anonymous-auth-unavailable");
+        const remoteOrder = {
+          ...order,
+          status: "new",
+          createdAt: order.createdAt,
+          tableToken: tableToken || "",
+          clientUid
+        };
+        const remoteKey = tenantKey("qr_remote_" + orderId);
         const knownRemoteId = localStorage.getItem(remoteKey);
-        const qrInbox = collection(qrDb, "restaurants", "restopilot", "qrInbox");
-        const remoteRef = knownRemoteId ? Ye(qrDb, "restaurants", "restopilot", "qrInbox", knownRemoteId) : Ye(qrInbox);
+        const qrInbox = collection(qrDb, "restaurants", getRestaurantId(), "qrInbox");
+        const remoteRef = knownRemoteId ? Ye(qrDb, "restaurants", getRestaurantId(), "qrInbox", knownRemoteId) : Ye(qrInbox);
         await setDoc(remoteRef, remoteOrder);
         localStorage.setItem(remoteKey, remoteRef.id);
       } catch (error) {
         console.warn("[RestoPilot] Envoi de la commande QR impossible.", error);
-        setOrderError("La commande n\u2019a pas \xE9t\xE9 transmise. V\xE9rifiez la connexion et r\xE9essayez.");
+        const denied = error?.code === "permission-denied";
+        setOrderError(denied ? "Commande refus\xE9e : ce QR code de table n\u2019est plus valide ou la commande a \xE9t\xE9 bloqu\xE9e. Scannez le QR code affich\xE9 sur votre table." : "La commande n\u2019a pas \xE9t\xE9 transmise. V\xE9rifiez la connexion et r\xE9essayez.");
         setSubmittingOrder(false);
         return;
       }
@@ -47928,6 +50698,9 @@ ${xrefOffset}
         <div className="public-menu-hero">
           <h1 className="public-menu-title">Notre carte</h1>
           <p className="public-menu-sub">Choisissez vos plats et commandez depuis votre table.</p>
+          ${tableToken && tableTokenStatus === "invalid" ? html`
+            <p className="public-menu-table-warning" role="alert">Ce QR code n’est plus reconnu pour cette table. Demandez un QR code à jour à votre serveur.</p>
+          ` : null}
           ${customer ? html`
             <p className="public-menu-greeting">
               Bonjour <span className="public-menu-greeting-name">${customerName(customer)}</span>
@@ -48190,6 +50963,7 @@ ${xrefOffset}
   }
   function TablesPage({ onRefresh, orders = [], tables = TABLES, setTables, showToast = () => {
   } }) {
+    const dialog = useDialog();
     const safeOrders = Array.isArray(orders) ? orders : [];
     const [filter, setFilter] = (0, import_react3.useState)("all");
     const [qrTable, setQrTable] = (0, import_react3.useState)(null);
@@ -48235,18 +51009,18 @@ ${xrefOffset}
     };
     const addTable = (e2) => {
       e2.preventDefault();
-      const name4 = tableName.trim();
+      const name5 = tableName.trim();
       const seats = Math.floor(Number(tableSeats));
       const zone = String(tableZone || "").trim();
-      if (!name4 || !Number.isFinite(seats) || seats < 1) {
+      if (!name5 || !Number.isFinite(seats) || seats < 1) {
         setFormError("Indiquez un nom et au moins une place.");
         return;
       }
-      if (tables.some((t2) => String(t2.name || "").trim().toLowerCase() === name4.toLowerCase())) {
+      if (tables.some((t2) => String(t2.name || "").trim().toLowerCase() === name5.toLowerCase())) {
         setFormError("Ce nom de table existe d\xE9j\xE0.");
         return;
       }
-      const next = [...tables, { id: "T" + Date.now(), name: name4, seats, zone }];
+      const next = [...tables, { id: "T" + Date.now(), name: name5, seats, zone, token: createTableToken() }];
       setTables(next);
       TABLES = next;
       saveTables(next);
@@ -48257,9 +51031,15 @@ ${xrefOffset}
       setAdding(false);
       showToast("Table ajout\xE9e.", "success", { title: "Validation" });
     };
-    const removeTable = (table) => {
+    const removeTable = async (table) => {
       if (table.ordersForTable.length) return;
-      if (!window.confirm("Supprimer la table \xAB " + table.name + " \xBB ?")) return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer la table ?",
+        message: "La table \xAB " + table.name + " \xBB et son QR code seront supprim\xE9s du plan de salle.",
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       const next = tables.filter((t2) => t2.id !== table.id);
       setTables(next);
       TABLES = next;
@@ -48296,14 +51076,18 @@ ${xrefOffset}
       setQrTable(table);
     };
     const closeQr = () => setQrTable(null);
-    const qrUrl = qrTable ? menuUrlForTable(qrTable.name) : "";
+    const qrUrl = qrTable ? menuUrlForTable(qrTable.name, qrTable.token) : "";
     const copyLink = async () => {
       if (!qrUrl) return;
       try {
         await navigator.clipboard.writeText(qrUrl);
         showToast("Lien du menu copi\xE9.", "success", { title: "Validation" });
       } catch (err) {
-        window.prompt("Copiez le lien du menu :", qrUrl);
+        await dialog.alert({
+          title: "Lien du menu",
+          message: "La copie automatique a \xE9chou\xE9. S\xE9lectionnez et copiez le lien ci-dessous :",
+          code: qrUrl
+        });
       }
     };
     const downloadQrSvg = async () => {
@@ -48320,7 +51104,7 @@ ${xrefOffset}
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1e3);
       } catch (error) {
-        window.alert("Impossible de g\xE9n\xE9rer le QR code SVG.");
+        await dialog.alert({ title: "QR code", message: "Impossible de g\xE9n\xE9rer le QR code SVG." });
       }
     };
     return html`
@@ -48352,7 +51136,7 @@ ${xrefOffset}
         <div className="tables-grid">
           ${filtered.map((t2) => {
       const st2 = tableStatusInfo(t2.status);
-      const url = menuUrlForTable(t2.name);
+      const url = menuUrlForTable(t2.name, t2.token);
       const s = tableStats(t2.name);
       const hasOngoing = s.count > 0;
       return html`
@@ -48493,6 +51277,7 @@ ${xrefOffset}
   }
   function MenuPage({ onRefresh, showToast = () => {
   } }) {
+    const dialog = useDialog();
     const [q, setQ] = (0, import_react3.useState)("");
     const [cat, setCat] = (0, import_react3.useState)("all");
     const [products, setProducts] = (0, import_react3.useState)(() => loadProducts());
@@ -48533,15 +51318,15 @@ ${xrefOffset}
     const saveProduct = (e2) => {
       e2.preventDefault();
       if (!editingProduct) return;
-      const name4 = editName.trim();
+      const name5 = editName.trim();
       const price = Number(editPrice);
       const stock = Math.max(0, Math.floor(Number(editStock) || 0));
-      if (!name4 || !Number.isFinite(price) || price < 0) {
+      if (!name5 || !Number.isFinite(price) || price < 0) {
         setProductError("V\xE9rifiez le nom et le prix.");
         return;
       }
       setProducts((prev) => {
-        const product = { ...editingProduct, id: isNewProduct ? "p" + Date.now() : editingProduct.id, name: name4, price, stock, cat: editCategory };
+        const product = { ...editingProduct, id: isNewProduct ? "p" + Date.now() : editingProduct.id, name: name5, price, stock, cat: editCategory };
         const next = isNewProduct ? [...prev, product] : prev.map((p2) => p2.id === editingProduct.id ? product : p2);
         saveProducts(next);
         PRODUCTS = next;
@@ -48551,9 +51336,15 @@ ${xrefOffset}
       setProductError("");
       showToast(isNewProduct ? "Produit ajout\xE9." : "Produit mis \xE0 jour.", "success", { title: "Validation" });
     };
-    const deleteProduct = () => {
+    const deleteProduct = async () => {
       if (!editingProduct) return;
-      if (!window.confirm("Supprimer le produit \xAB " + editingProduct.name + " \xBB ?")) return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer le produit ?",
+        message: "Le produit \xAB " + editingProduct.name + " \xBB sera retir\xE9 du menu.",
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       const id = editingProduct.id;
       setProducts((prev) => {
         const next = prev.filter((p2) => p2.id !== id);
@@ -48591,8 +51382,15 @@ ${xrefOffset}
       setAddingCategory(false);
       showToast("Cat\xE9gorie ajout\xE9e.", "success", { title: "Validation" });
     };
-    const deleteMenuCategory = (category) => {
-      if (!category || !window.confirm("Supprimer le filtre \xAB " + category.label + " \xBB ? Les produits concern\xE9s seront d\xE9plac\xE9s dans Plats.")) return;
+    const deleteMenuCategory = async (category) => {
+      if (!category) return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer la cat\xE9gorie ?",
+        message: "Le filtre \xAB " + category.label + " \xBB sera supprim\xE9. Les produits concern\xE9s seront d\xE9plac\xE9s dans Plats.",
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       const nextProducts = products.map((product) => product.cat === category.id ? { ...product, cat: "plats" } : product);
       saveProducts(nextProducts);
       PRODUCTS = nextProducts;
@@ -48739,13 +51537,14 @@ ${xrefOffset}
   }
   function StocksPage({ onRefresh, showToast = () => {
   } }) {
+    const dialog = useDialog();
     const [q, setQ] = (0, import_react3.useState)("");
     const [items, setItems] = (0, import_react3.useState)(() => loadStock());
     const [categories, setCategories] = (0, import_react3.useState)(() => loadStockCategories());
     const [categoryFilter, setCategoryFilter] = (0, import_react3.useState)("all");
     const [editing, setEditing] = (0, import_react3.useState)(null);
     const [isNew, setIsNew] = (0, import_react3.useState)(false);
-    const [name4, setName] = (0, import_react3.useState)("");
+    const [name5, setName] = (0, import_react3.useState)("");
     const [category, setCategory] = (0, import_react3.useState)("Frais");
     const [qty, setQty] = (0, import_react3.useState)("0");
     const [unit, setUnit] = (0, import_react3.useState)("kg");
@@ -48797,8 +51596,15 @@ ${xrefOffset}
       setAddingCategory(false);
       showToast("Cat\xE9gorie ajout\xE9e.", "success", { title: "Validation" });
     };
-    const deleteCategory = (value) => {
-      if (!value || value.toLocaleLowerCase("fr") === "frais" || !window.confirm("Supprimer le filtre \xAB " + value + " \xBB ? Les articles concern\xE9s seront d\xE9plac\xE9s dans Frais.")) return;
+    const deleteCategory = async (value) => {
+      if (!value || value.toLocaleLowerCase("fr") === "frais") return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer la cat\xE9gorie ?",
+        message: "Le filtre \xAB " + value + " \xBB sera supprim\xE9. Les articles concern\xE9s seront d\xE9plac\xE9s dans Frais.",
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       const nextItems = items.map((item) => item.cat.toLocaleLowerCase("fr") === value.toLocaleLowerCase("fr") ? { ...item, cat: "Frais" } : item);
       const nextCategories = categories.filter((item) => item.toLocaleLowerCase("fr") !== value.toLocaleLowerCase("fr"));
       setItems(nextItems);
@@ -48811,7 +51617,7 @@ ${xrefOffset}
     };
     const saveItem = (e2) => {
       e2.preventDefault();
-      const cleanName = name4.trim(), cleanCategory = category.trim(), amount = Number(qty), threshold = Number(min);
+      const cleanName = name5.trim(), cleanCategory = category.trim(), amount = Number(qty), threshold = Number(min);
       if (!cleanName || !cleanCategory || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(threshold) || threshold < 0 || !unit.trim()) {
         setError("V\xE9rifiez le nom, la cat\xE9gorie, les quantit\xE9s et l\u2019unit\xE9.");
         return;
@@ -48827,8 +51633,15 @@ ${xrefOffset}
       setError("");
       showToast(isNew ? "Article de stock ajout\xE9." : "Stock mis \xE0 jour.", "success", { title: "Validation" });
     };
-    const deleteItem = () => {
-      if (!editing || !window.confirm("Supprimer l\u2019article de stock \xAB " + editing.name + " \xBB ?")) return;
+    const deleteItem = async () => {
+      if (!editing) return;
+      const confirmed = await dialog.confirm({
+        title: "Supprimer l\u2019article de stock ?",
+        message: "L\u2019article \xAB " + editing.name + " \xBB sera supprim\xE9 du stock.",
+        confirmLabel: "Supprimer",
+        tone: "danger"
+      });
+      if (!confirmed) return;
       const next = items.filter((s) => s.id !== editing.id);
       setItems(next);
       saveStock(next);
@@ -48921,7 +51734,7 @@ ${xrefOffset}
       </div>
       <div className=${"modal-overlay " + (editing ? "is-open" : "")} onClick=${() => setEditing(null)} aria-hidden=${!editing}></div>
       <div className=${"modal " + (editing ? "is-open" : "")} role="dialog" aria-modal="true" aria-hidden=${!editing} aria-label=${isNew ? "Ajouter un article de stock" : "Modifier un article de stock"}>
-        ${editing ? html`<div className="modal-card"><div className="modal-head"><div><h3 className="panel-title">${isNew ? "Ajouter un article" : "Modifier le stock"}</h3><p className="panel-sub">Le statut est calculé à partir du seuil minimum.</p></div><button className="icon-btn" onClick=${() => setEditing(null)} aria-label="Fermer"><${Icon2} icon=${X2} size=${20} /></button></div><div className="modal-body"><form onSubmit=${saveItem}><div className="field"><label className="field-label" htmlFor="stock-name">Nom de l’article</label><input className="input" id="stock-name" value=${name4} onInput=${(e2) => setName(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-cat">Catégorie</label><select className="input" id="stock-cat" value=${category} onChange=${(e2) => setCategory(e2.target.value)}>${categories.map((value) => html`<option key=${value} value=${value}>${value}</option>`)}</select></div><div className="field"><label className="field-label" htmlFor="stock-qty">Quantité actuelle</label><input className="input" id="stock-qty" type="number" min="0" step="0.1" value=${qty} onInput=${(e2) => setQty(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-unit">Unité</label><input className="input" id="stock-unit" value=${unit} onInput=${(e2) => setUnit(e2.target.value)} placeholder="kg, L, pcs" /></div><div className="field"><label className="field-label" htmlFor="stock-min">Seuil minimum</label><input className="input" id="stock-min" type="number" min="0" step="0.1" value=${min} onInput=${(e2) => setMin(e2.target.value)} /></div>${error ? html`<p className="form-error">${error}</p>` : null}<div className="form-actions">${!isNew ? html`<button className="btn btn-danger" type="button" onClick=${deleteItem}>Supprimer</button>` : null}<button className="btn btn-secondary" type="button" onClick=${() => setEditing(null)}>Annuler</button><button className="btn btn-primary" type="submit">Enregistrer</button></div></form></div></div>` : null}
+        ${editing ? html`<div className="modal-card"><div className="modal-head"><div><h3 className="panel-title">${isNew ? "Ajouter un article" : "Modifier le stock"}</h3><p className="panel-sub">Le statut est calculé à partir du seuil minimum.</p></div><button className="icon-btn" onClick=${() => setEditing(null)} aria-label="Fermer"><${Icon2} icon=${X2} size=${20} /></button></div><div className="modal-body"><form onSubmit=${saveItem}><div className="field"><label className="field-label" htmlFor="stock-name">Nom de l’article</label><input className="input" id="stock-name" value=${name5} onInput=${(e2) => setName(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-cat">Catégorie</label><select className="input" id="stock-cat" value=${category} onChange=${(e2) => setCategory(e2.target.value)}>${categories.map((value) => html`<option key=${value} value=${value}>${value}</option>`)}</select></div><div className="field"><label className="field-label" htmlFor="stock-qty">Quantité actuelle</label><input className="input" id="stock-qty" type="number" min="0" step="0.1" value=${qty} onInput=${(e2) => setQty(e2.target.value)} /></div><div className="field"><label className="field-label" htmlFor="stock-unit">Unité</label><input className="input" id="stock-unit" value=${unit} onInput=${(e2) => setUnit(e2.target.value)} placeholder="kg, L, pcs" /></div><div className="field"><label className="field-label" htmlFor="stock-min">Seuil minimum</label><input className="input" id="stock-min" type="number" min="0" step="0.1" value=${min} onInput=${(e2) => setMin(e2.target.value)} /></div>${error ? html`<p className="form-error">${error}</p>` : null}<div className="form-actions">${!isNew ? html`<button className="btn btn-danger" type="button" onClick=${deleteItem}>Supprimer</button>` : null}<button className="btn btn-secondary" type="button" onClick=${() => setEditing(null)}>Annuler</button><button className="btn btn-primary" type="submit">Enregistrer</button></div></form></div></div>` : null}
       </div>
       <div className=${"modal-overlay " + (addingCategory ? "is-open" : "")} onClick=${() => setAddingCategory(false)} aria-hidden=${!addingCategory}></div>
       <div className=${"modal " + (addingCategory ? "is-open" : "")} role="dialog" aria-modal="true" aria-hidden=${!addingCategory} aria-label="Ajouter une catégorie de stock">
@@ -49427,7 +52240,7 @@ ${xrefOffset}
   `;
   }
   function cleanupLegacyDemoData() {
-    const migrationKey = "restopilot_legacy_demo_cleanup_v1";
+    const migrationKey = tenantKey("legacy_demo_cleanup_v1");
     if (localStorage.getItem(migrationKey)) return;
     const demoOrderIds = /* @__PURE__ */ new Set(["#1037", "#1038", "#1039", "#1040", "#1041", "#1042"]);
     const demoNames = /* @__PURE__ */ new Set(["aline mbuyi", "patrick ilunga", "gr\xE2ce kabeya", "david tshibangu", "sarah lunda", "jean kalala"]);
@@ -49467,7 +52280,7 @@ ${xrefOffset}
         reportAppError("Suppression du profil client local invalide impossible.", removeError);
       }
     }
-    const activeOrderKeys = Array.from({ length: localStorage.length }, (_2, index) => localStorage.key(index)).filter((key) => key && key.startsWith("restopilot_active_qr_order_"));
+    const activeOrderKeys = Array.from({ length: localStorage.length }, (_2, index) => localStorage.key(index)).filter((key) => key && key.startsWith(tenantKey("active_qr_order_")));
     activeOrderKeys.forEach((key) => {
       if (demoOrderIds.has(localStorage.getItem(key))) localStorage.removeItem(key);
     });
@@ -49480,9 +52293,17 @@ ${xrefOffset}
   var root = (0, import_client.createRoot)(document.getElementById("root"));
   var menuParams = getMenuParams();
   if (menuParams.menu) {
-    root.render(html`<${ClientMenuPage} tableName=${menuParams.table} />`);
+    root.render(html`
+    <${DialogProvider}>
+      <${ClientMenuPage} tableName=${menuParams.table} tableToken=${menuParams.tableToken} />
+    <//>
+  `);
   } else {
-    root.render(html`<${FirebaseAdminGate} />`);
+    root.render(html`
+    <${DialogProvider}>
+      <${FirebaseAdminGate} />
+    <//>
+  `);
   }
 })();
 /*! Bundled license information:
@@ -49767,8 +52588,6 @@ react-dom/cjs/react-dom.production.min.js:
    * See the License for the specific language governing permissions and
    * limitations under the License.
    *)
-
-@firebase/util/dist/index.esm.js:
   (**
    * @license
    * Copyright 2020 Google LLC
@@ -51161,8 +53980,6 @@ re2js/build/index.js:
    * See the License for the specific language governing permissions and
    * limitations under the License.
    *)
-
-@firebase/firestore/dist/common-DULEIZTY.esm.js:
   (**
    * @license
    * Copyright 2025 Google LLC
@@ -51181,39 +53998,7 @@ re2js/build/index.js:
    *)
   (**
    * @license
-   * Copyright 2017 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
    * Copyright 2023 Google LLC
-   *
-   * Licensed under the Apache License, Version 2.0 (the "License");
-   * you may not use this file except in compliance with the License.
-   * You may obtain a copy of the License at
-   *
-   *   http://www.apache.org/licenses/LICENSE-2.0
-   *
-   * Unless required by applicable law or agreed to in writing, software
-   * distributed under the License is distributed on an "AS IS" BASIS,
-   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   * See the License for the specific language governing permissions and
-   * limitations under the License.
-   *)
-  (**
-   * @license
-   * Copyright 2020 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.
@@ -52882,6 +55667,114 @@ firebase/app/dist/esm/index.esm.js:
   (**
    * @license
    * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app-check/dist/esm/index.esm.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app-check/dist/esm/index.esm.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app-check/dist/esm/index.esm.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app-check/dist/esm/index.esm.js:
+  (**
+   * @license
+   * Copyright 2021 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app-check/dist/esm/index.esm.js:
+  (**
+   * @license
+   * Copyright 2020 Google LLC
+   *
+   * Licensed under the Apache License, Version 2.0 (the "License");
+   * you may not use this file except in compliance with the License.
+   * You may obtain a copy of the License at
+   *
+   *   http://www.apache.org/licenses/LICENSE-2.0
+   *
+   * Unless required by applicable law or agreed to in writing, software
+   * distributed under the License is distributed on an "AS IS" BASIS,
+   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   * See the License for the specific language governing permissions and
+   * limitations under the License.
+   *)
+
+@firebase/app-check/dist/esm/index.esm.js:
+  (**
+   * @license
+   * Copyright 2021 Google LLC
    *
    * Licensed under the Apache License, Version 2.0 (the "License");
    * you may not use this file except in compliance with the License.

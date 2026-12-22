@@ -1,61 +1,218 @@
 rules_version = '2';
 service cloud.firestore {
-  function isAdmin() {
-    return request.auth != null
-      && request.auth.uid == 'PrBbJKUTVrgLyKscHxYhUthWiIy2';
-  }
-
   match /databases/{database}/documents {
+    // Legacy printed QR codes (without a table token) keep working during a
+    // transition window; after this date every QR order must carry a valid
+    // per-table token published in restaurants/{rid}/publicTables/{token}.
+    function legacyGraceWindow() {
+      return request.time < timestamp.date(2027, 6, 30);
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPlatformAdmin() {
+      return isSignedIn()
+        && request.auth.uid == 'PrBbJKUTVrgLyKscHxYhUthWiIy2';
+    }
+
+    function hasEmail() {
+      return isSignedIn() && request.auth.token.email != null;
+    }
+
+    function isMember(restaurantId) {
+      return hasEmail()
+        && exists(/databases/$(database)/documents/restaurants/$(restaurantId)/members/$(request.auth.token.email.lower()));
+    }
+
+    function isActiveRestaurant(restaurantId) {
+      return !exists(/databases/$(database)/documents/platform/directory/restaurants/$(restaurantId))
+        || get(/databases/$(database)/documents/platform/directory/restaurants/$(restaurantId)).data.get('status', 'actif') != 'suspendu';
+    }
+
+    function canManage(restaurantId) {
+      return isActiveRestaurant(restaurantId)
+        && (isPlatformAdmin() || isMember(restaurantId));
+    }
+
+    function isAnonymousAuth() {
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function legacyTableAllowed(restaurantId) {
+      return !exists(/databases/$(database)/documents/restaurants/$(restaurantId)/public/menu)
+        || !get(/databases/$(database)/documents/restaurants/$(restaurantId)/public/menu).data.keys().hasAny(['tableNames'])
+        || request.resource.data.table in get(/databases/$(database)/documents/restaurants/$(restaurantId)/public/menu).data.get('tableNames', []);
+    }
+
+    function hasValidTableToken(restaurantId) {
+      let data = request.resource.data;
+      return data.keys().hasAny(['tableToken'])
+        && data.tableToken is string
+        && data.tableToken.size() >= 12
+        && data.tableToken.size() <= 64
+        && exists(/databases/$(database)/documents/restaurants/$(restaurantId)/publicTables/$(data.tableToken))
+        && get(/databases/$(database)/documents/restaurants/$(restaurantId)/publicTables/$(data.tableToken)).data.name == data.table;
+    }
+
+    function validNewClientIdentity(restaurantId) {
+      let data = request.resource.data;
+      return isAnonymousAuth()
+        && data.keys().hasAny(['clientUid'])
+        && data.clientUid is string
+        && data.clientUid == request.auth.uid
+        && data.keys().hasAny(['tableToken'])
+        && data.tableToken is string
+        && (
+          (data.tableToken.size() >= 12
+            && data.tableToken.size() <= 64
+            && exists(/databases/$(database)/documents/restaurants/$(restaurantId)/publicTables/$(data.tableToken))
+            && get(/databases/$(database)/documents/restaurants/$(restaurantId)/publicTables/$(data.tableToken)).data.name == data.table)
+          || (data.tableToken == '' && legacyGraceWindow() && legacyTableAllowed(restaurantId))
+        );
+    }
+
+    function isLegacyClientPayload() {
+      let data = request.resource.data;
+      return legacyGraceWindow()
+        && !data.keys().hasAny(['clientUid'])
+        && !data.keys().hasAny(['tableToken']);
+    }
+
+    function validQrOrder() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['id', 'table', 'items', 'total', 'status', 'time', 'channel', 'note', 'vatRate', 'lines', 'createdAt', 'updatedAt', 'source', 'customer', 'pointsEarned'])
+        && data.keys().hasOnly(['id', 'table', 'items', 'total', 'status', 'time', 'channel', 'note', 'vatRate', 'lines', 'createdAt', 'updatedAt', 'source', 'customer', 'pointsEarned', 'tableToken', 'clientUid'])
+        && data.id is string && data.id.matches('^[A-Za-z0-9_-]{3,48}$')
+        && data.table is string && data.table.size() > 0 && data.table.size() <= 80
+        && data.items is int && data.items > 0 && data.items <= 100
+        && data.total is number && data.total >= 0 && data.total <= 10000000
+        && data.status == 'new'
+        && data.channel == 'QR'
+        && data.source == 'qr-menu'
+        && data.time is string && data.time.size() <= 16
+        && data.note is string && data.note.size() <= 100
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.vatRate is number && data.vatRate >= 0 && data.vatRate <= 100
+        && data.pointsEarned is number && data.pointsEarned >= 0
+        && data.lines is list && data.lines.size() > 0 && data.lines.size() <= 30
+        && data.customer is map
+        && data.customer.keys().hasOnly(['name', 'phone'])
+        && data.customer.name is string && data.customer.name.size() >= 2 && data.customer.name.size() <= 80
+        && data.customer.phone is string && data.customer.phone.size() >= 8 && data.customer.phone.size() <= 24
+        && (!data.keys().hasAny(['tableToken']) || (data.tableToken is string && data.tableToken.size() <= 64))
+        && (!data.keys().hasAny(['clientUid']) || (data.clientUid is string && data.clientUid.size() <= 128));
+    }
+
     match /platform/directory/restaurants/{restaurantId} {
-      allow read, write: if isAdmin();
+      allow get: if isPlatformAdmin() || isMember(restaurantId);
+      allow list, write: if isPlatformAdmin();
     }
 
-    match /restaurants/restopilot/{document=**} {
-      allow read, write: if isAdmin();
+    match /restaurants/{restaurantId}/members/{memberEmailId} {
+      allow get: if isPlatformAdmin()
+        || (hasEmail() && memberEmailId == request.auth.token.email.lower());
+      allow list, write: if isPlatformAdmin();
     }
 
-    match /restaurants/restopilot/public/{document} {
-      allow read: if document == 'menu';
-      allow write: if document == 'menu' && isAdmin();
+    match /restaurants/{restaurantId}/public/{document} {
+      allow read: if document == 'menu' && isActiveRestaurant(restaurantId);
+      allow write: if document == 'menu' && canManage(restaurantId);
     }
 
-    match /restaurants/restopilot/qrInbox/{orderDocId} {
-      function validQrOrder() {
-        let data = request.resource.data;
-        return data.keys().hasAll(['id', 'table', 'items', 'total', 'status', 'time', 'channel', 'note', 'vatRate', 'lines', 'createdAt', 'updatedAt', 'source', 'customer', 'pointsEarned'])
-          && data.keys().hasOnly(['id', 'table', 'items', 'total', 'status', 'time', 'channel', 'note', 'vatRate', 'lines', 'createdAt', 'updatedAt', 'source', 'customer', 'pointsEarned'])
-          && data.id is string && data.id.size() <= 48
-          && data.table is string && data.table.size() > 0 && data.table.size() <= 80
-          && data.items is int && data.items > 0 && data.items <= 100
-          && data.total is number && data.total >= 0 && data.total <= 10000000
-          && data.status == 'new'
-          && data.channel == 'QR'
-          && data.source == 'qr-menu'
-          && data.time is string && data.time.size() <= 16
-          && data.note is string && data.note.size() <= 100
-          && data.createdAt is string && data.createdAt.size() <= 40
-          && data.updatedAt is string && data.updatedAt.size() <= 40
-          && data.vatRate is number && data.vatRate >= 0 && data.vatRate <= 100
-          && data.pointsEarned is number && data.pointsEarned >= 0
-          && data.lines is list && data.lines.size() > 0 && data.lines.size() <= 30
-          && data.customer is map
-          && data.customer.keys().hasOnly(['name', 'phone'])
-          && data.customer.name is string && data.customer.name.size() >= 2 && data.customer.name.size() <= 80
-          && data.customer.phone is string && data.customer.phone.size() >= 8 && data.customer.phone.size() <= 24;
-      }
+    // Public table tokens: readable individually by token (unguessable) so the
+    // QR menu can confirm its table, never listable by anonymous clients.
+    match /restaurants/{restaurantId}/publicTables/{tableToken} {
+      allow get: if isActiveRestaurant(restaurantId);
+      allow list: if canManage(restaurantId);
+      allow create, update: if canManage(restaurantId)
+        && request.resource.data.keys().hasOnly(['token', 'name', 'updatedAt'])
+        && request.resource.data.token == tableToken
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80;
+      allow delete: if canManage(restaurantId);
+    }
 
-      allow read: if isAdmin();
+    match /restaurants/{restaurantId}/qrInbox/{orderDocId} {
+      allow read: if canManage(restaurantId);
       allow create: if validQrOrder()
-        && request.auth != null
-        && (isAdmin() || request.auth.token.firebase.sign_in_provider == 'anonymous');
+        && isActiveRestaurant(restaurantId)
+        && (
+          canManage(restaurantId)
+          || (
+            isAnonymousAuth()
+            && (
+              validNewClientIdentity(restaurantId)
+              || (isLegacyClientPayload() && legacyTableAllowed(restaurantId))
+            )
+          )
+        );
       allow update: if validQrOrder()
-        && request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && isActiveRestaurant(restaurantId)
+        && isAnonymousAuth()
+        && resource.data.status == 'new'
+        && resource.data.source == 'qr-menu'
         && request.resource.data.id == resource.data.id
         && request.resource.data.customer.phone == resource.data.customer.phone
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.status == resource.data.status;
-      allow delete: if false;
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.updatedAt >= resource.data.updatedAt
+        && (
+          request.resource.data.table == resource.data.table
+          || (hasValidTableToken(restaurantId) && request.resource.data.tableToken == resource.data.tableToken)
+        )
+        && (
+          (
+            resource.data.keys().hasAny(['clientUid'])
+            && resource.data.clientUid == request.auth.uid
+            && request.resource.data.keys().hasAny(['clientUid'])
+            && request.resource.data.clientUid == request.auth.uid
+            && request.resource.data.tableToken == resource.data.tableToken
+            && (
+              request.resource.data.tableToken == ''
+                ? (legacyGraceWindow() && legacyTableAllowed(restaurantId))
+                : hasValidTableToken(restaurantId)
+            )
+          )
+          || (
+            !resource.data.keys().hasAny(['clientUid'])
+            && legacyGraceWindow()
+            && (
+              (!request.resource.data.keys().hasAny(['clientUid']) && !request.resource.data.keys().hasAny(['tableToken']))
+              || (
+                request.resource.data.keys().hasAny(['clientUid'])
+                && request.resource.data.clientUid == request.auth.uid
+                && request.resource.data.keys().hasAny(['tableToken'])
+                && request.resource.data.tableToken == ''
+                && legacyTableAllowed(restaurantId)
+              )
+            )
+          )
+        );
+      allow delete: if canManage(restaurantId);
+    }
+
+    // Per-restaurant data collections:
+    // orders, qrOrders, customers, cashEntries, cashSessions, products, tables,
+    // stockItems, stockCategories, menuCategories and legacy localData blobs.
+    match /restaurants/{restaurantId}/{subcollection}/{documentId} {
+      allow read, write: if subcollection in [
+        'orders',
+        'qrOrders',
+        'customers',
+        'cashEntries',
+        'cashSessions',
+        'products',
+        'tables',
+        'stockItems',
+        'stockCategories',
+        'menuCategories',
+        'localData'
+      ] && canManage(restaurantId);
     }
   }
 }

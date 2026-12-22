@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=audit-ux-106" />
+  <link rel="stylesheet" href="./styles.css?v=ux-a11y-1" />
 </head>
 <body>
   <div id="root">
@@ -42,10 +42,10 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
       });
     }
   </script>
-  <script defer src="./app.bundle.js?v=qr-order-fixes-1"></script>
+  <script defer src="./app.bundle.js?v=ux-a11y-1"></script>
 </body>
 </html>

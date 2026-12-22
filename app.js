@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, useId, createContext, useContext } from 'react';
 import { createRoot } from 'react-dom/client';
 import htm from 'htm';
 import QRCode from 'qrcode';
-import { onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { collection, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { collection, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp, getDoc, getDocs } from 'firebase/firestore';
 import { ADMIN_EMAIL, ADMIN_UID, auth, db, qrAuth, qrDb } from './firebase-client.js';
 import { startFirestoreSync, stopFirestoreSync } from './firestore-sync.js';
+import { DEFAULT_RESTAURANT_ID, getRestaurantId, memberEmailKey, tenantKey } from './tenant.js';
+import { cleanTableToken, createTableToken, normalizeTables } from './table-tokens.js';
+import { sanitizeIncomingQrOrder } from './qr-order.js';
 import {
   LayoutDashboard, ShoppingCart, UtensilsCrossed, Package, Table2, QrCode,
   BarChart3, Settings, Bell, Search, Plus, Minus, Trash2, X, Menu,
@@ -18,6 +21,267 @@ import {
 } from 'lucide-react';
 
 const html = htm.bind(React.createElement);
+
+/* ----------------------------------------------------------
+   Accessible in-app dialogs (no native browser modals)
+   ---------------------------------------------------------- */
+const DialogContext = createContext(null);
+
+function useDialog() {
+  const context = useContext(DialogContext);
+  if (!context) {
+    return {
+      confirm: async () => false,
+      alert: async () => {},
+      form: async () => null,
+    };
+  }
+  return context;
+}
+
+function getDialogFocusable(root) {
+  if (!root) return [];
+  return Array.from(root.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  ));
+}
+
+function DialogView({ dialog, onClose }) {
+  const dialogRef = useRef(null);
+  const titleId = useId();
+  const descId = useId();
+  const [values, setValues] = useState({});
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const handleCancel = useCallback(() => {
+    if (!dialog) return;
+    if (dialog.type === 'confirm') onClose(false);
+    else if (dialog.type === 'form') onClose(null);
+    else onClose(true);
+  }, [dialog, onClose]);
+
+  useEffect(() => {
+    if (!dialog) return undefined;
+    const options = dialog.options || {};
+    const initialValues = {};
+    (options.fields || []).forEach(field => {
+      initialValues[field.name] = String(field.value ?? '');
+    });
+    setValues(initialValues);
+    setError('');
+    setCopied(false);
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.setTimeout(() => {
+      const root = dialogRef.current;
+      if (!root) return;
+      const target = root.querySelector('[data-dialog-autofocus]') || getDialogFocusable(root)[0];
+      if (target && typeof target.focus === 'function') {
+        target.focus();
+        if (target.tagName === 'INPUT' && target.select && target.type !== 'checkbox') target.select();
+      }
+    }, 0);
+
+    const onKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        handleCancel();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const root = dialogRef.current;
+      const focusables = getDialogFocusable(root);
+      if (!focusables.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+    };
+  }, [dialog, handleCancel]);
+
+  if (!dialog) return null;
+  const options = dialog.options || {};
+  const tone = options.tone === 'danger' ? 'danger' : 'default';
+  const title = options.title || (dialog.type === 'confirm' ? 'Confirmer l’action' : dialog.type === 'form' ? 'Saisie' : 'Information');
+  const confirmLabel = options.confirmLabel || (dialog.type === 'confirm' ? 'Confirmer' : dialog.type === 'form' ? 'Valider' : 'OK');
+  const cancelLabel = options.cancelLabel || 'Annuler';
+  const fields = dialog.type === 'form' ? (options.fields || []) : [];
+  const hasCancel = dialog.type !== 'alert';
+
+  const handleSubmit = event => {
+    event.preventDefault();
+    if (dialog.type === 'confirm') {
+      onClose(true);
+      return;
+    }
+    if (dialog.type === 'alert') {
+      onClose(true);
+      return;
+    }
+    const next = {};
+    for (const field of fields) {
+      const raw = String(values[field.name] ?? '');
+      const value = field.trim === false ? raw : raw.trim();
+      if (field.required && !value) {
+        setError('Veuillez renseigner « ' + (field.label || field.name) + ' ».');
+        const input = dialogRef.current?.querySelector('[name="' + field.name + '"]');
+        if (input && typeof input.focus === 'function') input.focus();
+        return;
+      }
+      next[field.name] = value;
+    }
+    setError('');
+    onClose(next);
+  };
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(options.code);
+      setCopied(true);
+    } catch (err) {
+      const input = dialogRef.current?.querySelector('.dialog-code-input');
+      if (input && typeof input.select === 'function') input.select();
+    }
+  };
+
+  return html`
+    <div className="dialog-backdrop" onMouseDown=${event => { if (event.target === event.currentTarget) handleCancel(); }}>
+      <section
+        className="dialog-card"
+        ref=${dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby=${titleId}
+        aria-describedby=${options.message ? descId : undefined}
+      >
+        <div className="dialog-head">
+          <div className=${'dialog-icon tone-' + tone} aria-hidden="true">
+            <${Icon} icon=${tone === 'danger' ? AlertCircle : Info} size=${20} />
+          </div>
+          <h2 className="dialog-title" id=${titleId}>${title}</h2>
+          <button type="button" className="icon-btn dialog-close" onClick=${handleCancel} aria-label="Fermer">
+            <${Icon} icon=${X} size=${20} />
+          </button>
+        </div>
+        ${options.message ? html`<p className="dialog-message" id=${descId}>${options.message}</p>` : null}
+        <form className="dialog-form" onSubmit=${handleSubmit} noValidate=${fields.length > 0}>
+          ${fields.length ? html`
+            <div className="dialog-fields">
+              ${fields.map((field, index) => {
+                const fieldId = titleId + '-field-' + field.name;
+                return html`
+                  <div className="dialog-field" key=${field.name}>
+                    <label htmlFor=${fieldId}>${field.label || field.name}</label>
+                    <input
+                      id=${fieldId}
+                      name=${field.name}
+                      type=${field.type || 'text'}
+                      className="input"
+                      value=${values[field.name] ?? ''}
+                      placeholder=${field.placeholder || undefined}
+                      autoComplete=${field.autoComplete || 'off'}
+                      inputMode=${field.inputMode || undefined}
+                      readOnly=${!!field.readOnly}
+                      data-dialog-autofocus=${field.autofocus || index === 0 ? 'true' : undefined}
+                      onInput=${event => setValues(current => ({ ...current, [field.name]: event.target.value }))}
+                    />
+                  </div>
+                `;
+              })}
+              ${error ? html`<p className="form-error" role="alert">${error}</p>` : null}
+            </div>
+          ` : null}
+          ${options.code ? html`
+            <input
+              className="input dialog-code-input"
+              readOnly
+              value=${options.code}
+              aria-label="Lien à copier"
+              onFocus=${event => event.target.select()}
+            />
+          ` : null}
+          <div className="dialog-actions">
+            ${hasCancel ? html`
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick=${handleCancel}
+                data-dialog-autofocus=${!fields.length && dialog.type !== 'alert' ? 'true' : undefined}
+              >${cancelLabel}</button>
+            ` : null}
+            ${options.code ? html`
+              <button type="button" className="btn btn-secondary" onClick=${handleCopyCode}>
+                ${copied ? 'Lien copié' : 'Copier le lien'}
+              </button>
+            ` : null}
+            <button
+              type="submit"
+              className=${'btn ' + (tone === 'danger' ? 'btn-danger' : 'btn-primary')}
+              data-dialog-autofocus=${dialog.type === 'alert' ? 'true' : undefined}
+            >${confirmLabel}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  `;
+}
+
+function DialogProvider({ children }) {
+  const [dialog, setDialog] = useState(null);
+  const resolverRef = useRef(null);
+  const seqRef = useRef(0);
+
+  const open = useCallback((type, options) => new Promise(resolve => {
+    if (resolverRef.current) {
+      const pending = resolverRef.current;
+      resolverRef.current = null;
+      pending.resolve(type === 'confirm' ? false : null);
+    }
+    seqRef.current += 1;
+    resolverRef.current = { resolve };
+    const normalized = typeof options === 'string' ? { message: options } : (options || {});
+    setDialog({ id: seqRef.current, type, options: normalized });
+  }), []);
+
+  const close = useCallback(result => {
+    const pending = resolverRef.current;
+    resolverRef.current = null;
+    setDialog(null);
+    if (pending) pending.resolve(result);
+  }, []);
+
+  const api = useMemo(() => ({
+    confirm: options => open('confirm', options).then(value => value === true),
+    alert: options => open('alert', options).then(() => undefined),
+    form: options => open('form', options),
+  }), [open]);
+
+  return html`
+    <${DialogContext.Provider} value=${api}>
+      ${children}
+      <${DialogView} dialog=${dialog} onClose=${close} />
+    <//>
+  `;
+}
 
 /* ----------------------------------------------------------
    Icon system (uniform SVG wrapper)
@@ -79,10 +343,10 @@ const DEFAULT_PRODUCTS = [
   { id: 'p11', name: 'Citronnade', price: 4.50, cat: 'boissons', color: '#fbf8e6', emoji: '🍋', stock: 40, foodImage: 'citronnade.jpg' },
   { id: 'p12', name: 'Café', price: 2.80, cat: 'boissons', color: '#f3eeea', emoji: '☕', stock: 99, foodImage: 'cafe.jpg' },
 ];
-const PRODUCTS_KEY = 'restopilot_products_v1';
-const MENU_CATEGORIES_KEY = 'restopilot_menu_categories_v1';
-const INVENTORY_APPLIED_KEY = 'restopilot_inventory_applied_v1';
-const INVENTORY_MIGRATION_KEY = 'restopilot_inventory_tracking_migration_v1';
+const PRODUCTS_KEY = tenantKey('products_v1');
+const MENU_CATEGORIES_KEY = tenantKey('menu_categories_v1');
+const INVENTORY_APPLIED_KEY = tenantKey('inventory_applied_v1');
+const INVENTORY_MIGRATION_KEY = tenantKey('inventory_tracking_migration_v1');
 function loadProducts() {
   try {
     const raw = localStorage.getItem(PRODUCTS_KEY);
@@ -230,28 +494,13 @@ const DEFAULT_TABLES = [
   { id: 'T5', name: 'Table 5', seats: 6, zone: 'Terrasse' },
   { id: 'T6', name: 'Table 6', seats: 2, zone: 'Terrasse' },
 ];
-const TABLES_KEY = 'restopilot_tables_v1';
-const ORDERS_KEY = 'restopilot_orders_v1';
+const TABLES_KEY = tenantKey('tables_v1');
+const ORDERS_KEY = tenantKey('orders_v1');
 const ORDER_HISTORY_LIMIT = 500;
 const QR_ORDER_HISTORY_LIMIT = 80;
-const STOCK_KEY = 'restopilot_stock_v1';
-const STOCK_CATEGORIES_KEY = 'restopilot_stock_categories_v1';
-const PREFS_KEY = 'restopilot_preferences_v1';
-function normalizeTable(table, index = 0) {
-  const raw = table && typeof table === 'object' ? table : {};
-  const seatsNum = Math.floor(Number(raw.seats));
-  const fallbackName = 'Table ' + (index + 1);
-  return {
-    id: String(raw.id || ('T' + (index + 1) + '_' + Math.random().toString(36).slice(2, 7))),
-    name: String(raw.name || fallbackName).trim() || fallbackName,
-    seats: Number.isFinite(seatsNum) && seatsNum > 0 ? seatsNum : 2,
-    zone: String(raw.zone || raw.info || '').trim(),
-  };
-}
-function normalizeTables(list) {
-  const source = Array.isArray(list) ? list : [];
-  return source.map((t, i) => normalizeTable(t, i));
-}
+const STOCK_KEY = tenantKey('stock_v1');
+const STOCK_CATEGORIES_KEY = tenantKey('stock_categories_v1');
+const PREFS_KEY = tenantKey('preferences_v1');
 function nextTableName(existingTables) {
   const tables = Array.isArray(existingTables) ? existingTables : [];
   const used = new Set(tables.map(t => String(t.name || '').trim().toLowerCase()).filter(Boolean));
@@ -270,7 +519,17 @@ function loadTables() {
     const raw = localStorage.getItem(TABLES_KEY);
     if (raw !== null) {
       const list = JSON.parse(raw);
-      if (Array.isArray(list)) return normalizeTables(list);
+      if (Array.isArray(list)) {
+        const normalized = normalizeTables(list);
+        const needsTokenPersist = list.some((table, index) => {
+          const token = typeof table?.token === 'string' ? table.token.replace(/[^a-z0-9]/gi, '') : '';
+          return !normalized[index] || normalized[index].token !== token;
+        });
+        if (needsTokenPersist) {
+          try { localStorage.setItem(TABLES_KEY, JSON.stringify(normalized)); } catch (_) { /* ignore */ }
+        }
+        return normalized;
+      }
     }
     return normalizeTables(DEFAULT_TABLES);
   } catch (e) {
@@ -377,14 +636,14 @@ function formatEur(n) {
   return formatMoney(n, getCurrencyCode());
 }
 
-const QR_ORDERS_KEY = 'restopilot_qr_orders_v1';
-const CUSTOMER_KEY = 'restopilot_customer_v1';
-const DELETED_ORDERS_KEY = 'restopilot_deleted_orders_v1';
-const SETTINGS_KEY = 'restopilot_settings_v1';
-const CUSTOMERS_KEY = 'restopilot_customers_v1';
-const CASH_KEY = 'restopilot_cash_v1';
-const CASH_SESSIONS_KEY = 'restopilot_cash_sessions_v1';
-const ORDER_SEQUENCE_KEY = 'restopilot_order_sequences_v1';
+const QR_ORDERS_KEY = tenantKey('qr_orders_v1');
+const CUSTOMER_KEY = tenantKey('customer_v1');
+const DELETED_ORDERS_KEY = tenantKey('deleted_orders_v1');
+const SETTINGS_KEY = tenantKey('settings_v1');
+const CUSTOMERS_KEY = tenantKey('customers_v1');
+const CASH_KEY = tenantKey('cash_v1');
+const CASH_SESSIONS_KEY = tenantKey('cash_sessions_v1');
+const ORDER_SEQUENCE_KEY = tenantKey('order_sequences_v1');
 
 function loadCustomers() {
   try { const raw = localStorage.getItem(CUSTOMERS_KEY); const list = raw ? JSON.parse(raw) : []; return Array.isArray(list) ? list : []; } catch (e) { reportAppError('Chargement des clients impossible.', e); return []; }
@@ -618,7 +877,7 @@ function createOrderNumber(date = new Date()) {
 }
 
 function migrateOrderNumbers() {
-  const migrationKey = 'restopilot_order_numbers_restaurant_month_sequence_v1';
+  const migrationKey = tenantKey('order_numbers_restaurant_month_sequence_v1');
   if (localStorage.getItem(migrationKey)) return;
   try {
     const savedOrders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
@@ -652,7 +911,7 @@ function migrateOrderNumbers() {
       const deleted = loadDeletedOrderIds();
       localStorage.setItem(DELETED_ORDERS_KEY, JSON.stringify([...new Set([...deleted].map(id => idMap.get(id) || id))].slice(-200)));
       const activeOrderKeys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
-        .filter(key => key && key.startsWith('restopilot_active_qr_order_'));
+        .filter(key => key && key.startsWith(tenantKey('active_qr_order_')));
       activeOrderKeys.forEach(key => {
         const oldId = localStorage.getItem(key);
         if (idMap.has(oldId)) localStorage.setItem(key, idMap.get(oldId));
@@ -955,7 +1214,7 @@ function pointsForAmount(total) {
 }
 
 function migrateLoyaltyRule() {
-  const migrationKey = 'restopilot_loyalty_usd_10_for_1_v1';
+  const migrationKey = tenantKey('loyalty_usd_10_for_1_v1');
   if (localStorage.getItem(migrationKey)) return;
   const settings = loadSettings();
   settings.loyalty = { ...settings.loyalty, amount: 10, points: 1, currency: settings.currency || 'USD' };
@@ -1371,10 +1630,6 @@ function tableStatusInfo(status) {
 /* ----------------------------------------------------------
    Small UI primitives
    ---------------------------------------------------------- */
-function Pill({ tone = 'neutral', children, className = '' }) {
-  return html`<span className=${'pill pill-' + tone + ' ' + className}>${children}</span>`;
-}
-
 function SectionHeader({ title, subtitle, action }) {
   return html`
     <div className="section-header">
@@ -1572,7 +1827,7 @@ const MOBILE_NAV = ['dashboard', 'comptoir', 'commandes', 'tables', 'caisse'];
 const EXTRA_ROUTES = ['notifications'];
 const isKnownRoute = (id) => NAV_ITEMS.some(n => n.id === id) || EXTRA_ROUTES.includes(id);
 
-const ROUTE_KEY = 'restopilot_route_v1';
+const ROUTE_KEY = tenantKey('route_v1');
 function getInitialRoute() {
   try {
     const saved = localStorage.getItem(ROUTE_KEY);
@@ -1584,25 +1839,24 @@ function getInitialRoute() {
 }
 
 function AdminLogin() {
+  const restaurantId = getRestaurantId();
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('tous');
-  const [planFilter, setPlanFilter] = useState('tous');
-  const [editing, setEditing] = useState(null);
 
   const submit = async (event) => {
     event.preventDefault();
     setError('');
-    if (username.trim().toLowerCase() !== 'admin') {
+    const identifier = username.trim().toLowerCase();
+    const email = identifier === 'admin' ? ADMIN_EMAIL : identifier;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError('Identifiant ou mot de passe incorrect.');
       return;
     }
     setBusy(true);
     try {
-      await signInWithEmailAndPassword(auth, ADMIN_EMAIL, password);
+      await signInWithEmailAndPassword(auth, email, password);
     } catch (_) {
       setError('Identifiant ou mot de passe incorrect.');
       setPassword('');
@@ -1615,11 +1869,11 @@ function AdminLogin() {
     <main className="auth-screen">
       <section className="auth-card" aria-labelledby="auth-title">
         <div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div>
-        <p className="auth-eyebrow">ESPACE RESTAURANT</p>
+        <p className="auth-eyebrow">ESPACE RESTAURANT${restaurantId !== DEFAULT_RESTAURANT_ID ? ' · ' + restaurantId.toUpperCase() : ''}</p>
         <h1 id="auth-title">Connexion administrateur</h1>
         <p className="auth-description">Connecte-toi pour accéder aux commandes, aux stocks et aux données synchronisées.</p>
         <form className="auth-form" onSubmit=${submit}>
-          <label htmlFor="admin-username">Identifiant</label>
+          <label htmlFor="admin-username">Identifiant ou e-mail</label>
           <input id="admin-username" name="username" autoComplete="username" value=${username} onInput=${e => setUsername(e.target.value)} required />
           <label htmlFor="admin-password">Mot de passe</label>
           <input id="admin-password" name="password" type="password" autoComplete="current-password" value=${password} onInput=${e => setPassword(e.target.value)} required />
@@ -1636,33 +1890,65 @@ function FirebaseAdminGate() {
   const [user, setUser] = useState(undefined);
   const [ready, setReady] = useState(false);
   const [suspended, setSuspended] = useState(false);
+  const [denied, setDenied] = useState('');
+  const restaurantId = getRestaurantId();
 
   useEffect(() => onAuthStateChanged(auth, async currentUser => {
     if (!currentUser) {
       stopFirestoreSync();
       setUser(null);
+      setDenied('');
+      setSuspended(false);
       setReady(true);
       return;
     }
-    if (currentUser.uid !== ADMIN_UID) {
-      await signOut(auth);
-      setUser(null);
+    const superAdminMode = new URLSearchParams(window.location.search).has('superadmin');
+    const isPlatformAdmin = currentUser.uid === ADMIN_UID;
+    if (superAdminMode) {
+      stopFirestoreSync();
+      if (!isPlatformAdmin) {
+        setDenied('superadmin');
+        setSuspended(false);
+        setUser(currentUser);
+        setReady(true);
+        return;
+      }
+      setDenied('');
+      setSuspended(false);
+      setUser(currentUser);
       setReady(true);
       return;
     }
     setReady(false);
-    const superAdminMode = new URLSearchParams(window.location.search).has('superadmin');
-    if (!superAdminMode) {
+    if (!isPlatformAdmin) {
+      const emailKey = memberEmailKey(currentUser.email);
+      let allowed = false;
+      let checkFailed = false;
       try {
-        const statusDoc = await getDoc(doc(db, 'platform', 'directory', 'restaurants', 'restopilot'));
-        if (statusDoc.exists() && statusDoc.data().status === 'suspendu') {
-          stopFirestoreSync(); setSuspended(true); setUser(currentUser); setReady(true); return;
-        }
-      } catch (error) { console.warn('[RestoPilot] Vérification du statut restaurant impossible.', error); }
+        allowed = !!emailKey && (await getDoc(doc(db, 'restaurants', restaurantId, 'members', emailKey))).exists();
+      } catch (error) {
+        checkFailed = true;
+        console.warn('[RestoPilot] Vérification des droits d’accès impossible.', error);
+      }
+      if (!allowed) {
+        stopFirestoreSync();
+        setDenied(checkFailed ? 'check' : 'restaurant');
+        setSuspended(false);
+        setUser(currentUser);
+        setReady(true);
+        return;
+      }
     }
-    setSuspended(false);
     try {
-      await startFirestoreSync(db, currentUser);
+      const statusDoc = await getDoc(doc(db, 'platform', 'directory', 'restaurants', restaurantId));
+      if (statusDoc.exists() && statusDoc.data().status === 'suspendu') {
+        stopFirestoreSync(); setSuspended(true); setDenied(''); setUser(currentUser); setReady(true); return;
+      }
+    } catch (error) { console.warn('[RestoPilot] Vérification du statut restaurant impossible.', error); }
+    setSuspended(false);
+    setDenied('');
+    try {
+      await startFirestoreSync(db, currentUser, restaurantId);
       PRODUCTS = loadProducts();
       saveProducts(PRODUCTS);
       TABLES = loadTables();
@@ -1673,16 +1959,34 @@ function FirebaseAdminGate() {
     }
     setUser(currentUser);
     setReady(true);
-  }), []);
+  }), [restaurantId]);
 
   if (!ready || user === undefined) return html`<main className="auth-screen"><p className="auth-loading">Chargement de RestoPilot…</p></main>`;
   if (!user) return html`<${AdminLogin} />`;
+  if (denied) {
+    const titles = {
+      superadmin: 'Accès réservé',
+      restaurant: 'Accès non autorisé',
+      check: 'Vérification impossible',
+    };
+    const messages = {
+      superadmin: 'Le portail plateforme est réservé au compte super administrateur.',
+      restaurant: `Ce compte n’a pas accès à l’espace du restaurant « ${restaurantId} ». Demandez au gérant de vous ajouter à la liste des membres du restaurant.`,
+      check: 'Impossible de vérifier vos droits d’accès pour le moment. Vérifiez votre connexion puis rechargez la page.',
+    };
+    return html`<main className="auth-screen"><section className="auth-card"><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">ACCÈS RESTREINT</p><h1>${titles[denied] || 'Accès refusé'}</h1><p className="auth-description">${messages[denied] || ''}</p><button className="auth-submit" onClick=${() => signOut(auth)}>Se déconnecter</button></section></main>`;
+  }
   if (new URLSearchParams(window.location.search).has('superadmin')) return html`<${SuperAdminPortal} />`;
   if (suspended) return html`<main className="auth-screen"><section className="auth-card"><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">ACCÈS SUSPENDU</p><h1>Compte restaurant suspendu</h1><p className="auth-description">L’accès à cet espace a été suspendu par l’administrateur de la plateforme. Contacte le support RestoPilot pour rétablir l’accès.</p><button className="auth-submit" onClick=${() => signOut(auth)}>Se déconnecter</button></section></main>`;
   return html`<${App} />`;
 }
 
+function normalizeMemberEmailList(value) {
+  return [...new Set(String(value || '').split(/[\s,;]+/).map(memberEmailKey).filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
+}
+
 function SuperAdminPortal() {
+  const dialog = useDialog();
   const [restaurants, setRestaurants] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -1690,7 +1994,9 @@ function SuperAdminPortal() {
   const [statusFilter, setStatusFilter] = useState('tous');
   const [planFilter, setPlanFilter] = useState('tous');
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ id: '', name: '', email: '', plan: 'Essentiel' });
+  const [editingMembers, setEditingMembers] = useState('');
+  const [membersBusy, setMembersBusy] = useState(false);
+  const [form, setForm] = useState({ id: '', name: '', email: '', password: '', plan: 'Essentiel' });
   useEffect(() => {
     const directory = collection(db, 'platform', 'directory', 'restaurants');
     const stop = onSnapshot(directory, snap => {
@@ -1701,27 +2007,122 @@ function SuperAdminPortal() {
           name: settings.restaurantName || 'RestoPilot', email: '', plan: 'Essentiel', status: 'actif',
           updatedAt: serverTimestamp(), migratedFromExistingApp: true,
         }, { merge: true }).catch(e => setError('Import du restaurant existant impossible : ' + e.message));
+        const adminKey = memberEmailKey(ADMIN_EMAIL);
+        setDoc(doc(db, 'restaurants', 'restopilot', 'members', adminKey), {
+          email: adminKey, role: 'owner', updatedAt: serverTimestamp(),
+        }, { merge: true }).catch(e => setError('Création du membre administrateur impossible : ' + e.message));
       }
     }, e => setError('Chargement impossible : ' + e.message));
     return stop;
   }, []);
   const save = async event => {
     event.preventDefault(); setError(''); setBusy(true);
-    const id = form.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+    const id = form.id.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
     if (!id || !form.name.trim()) { setError('Ajoute un identifiant et un nom de restaurant.'); setBusy(false); return; }
-    try { await setDoc(doc(db, 'platform', 'directory', 'restaurants', id), { name: form.name.trim(), email: form.email.trim(), plan: form.plan, status: 'actif', createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true }); setForm({ id: '', name: '', email: '', plan: 'Essentiel' }); }
+    const contactEmail = memberEmailKey(form.email);
+    const validContactEmail = contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
+    const password = String(form.password || '');
+    if (password && !validContactEmail) { setError('Renseigne l’e-mail administrateur pour créer le compte.'); setBusy(false); return; }
+    if (password && password.length < 6) { setError('Le mot de passe doit contenir au moins 6 caractères.'); setBusy(false); return; }
+    try {
+      if (password) {
+        try {
+          await createUserWithEmailAndPassword(qrAuth, contactEmail, password);
+          await signOut(qrAuth);
+        } catch (authError) {
+          if (authError?.code !== 'auth/email-already-in-use') throw authError;
+        }
+      }
+      await setDoc(doc(db, 'platform', 'directory', 'restaurants', id), { name: form.name.trim(), email: form.email.trim(), plan: form.plan, status: 'actif', createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
+      if (validContactEmail) {
+        await setDoc(doc(db, 'restaurants', id, 'members', contactEmail), { email: contactEmail, role: 'owner', updatedAt: serverTimestamp() }, { merge: true });
+      }
+      const initialSettings = {
+        ...DEFAULT_SETTINGS,
+        restaurantName: form.name.trim(),
+        phone: '',
+        socials: { ...DEFAULT_SETTINGS.socials },
+        loyalty: { ...DEFAULT_SETTINGS.loyalty },
+      };
+      await setDoc(doc(db, 'restaurants', id, 'localData', tenantKey('settings_v1', id)), {
+        value: JSON.stringify(initialSettings), updatedAt: serverTimestamp(), updatedBy: ADMIN_UID,
+      }, { merge: true });
+      setForm({ id: '', name: '', email: '', password: '', plan: 'Essentiel' });
+    }
     catch (e) { setError('Enregistrement refusé : ' + e.message); } finally { setBusy(false); }
   };
-  const toggle = async restaurant => { const status = restaurant.status === 'suspendu' ? 'actif' : 'suspendu'; if (!window.confirm(`${status === 'suspendu' ? 'Suspendre' : 'Réactiver'} « ${restaurant.name} » ?`)) return; try { await setDoc(doc(db, 'platform', 'directory', 'restaurants', restaurant.id), { status, updatedAt: serverTimestamp() }, { merge: true }); } catch (e) { setError('Mise à jour refusée : ' + e.message); } };
-  const updateRestaurant = async event => { event.preventDefault(); setBusy(true); setError(''); try { await setDoc(doc(db, 'platform', 'directory', 'restaurants', editing.id), { name: editing.name.trim(), email: editing.email.trim(), plan: editing.plan, updatedAt: serverTimestamp() }, { merge: true }); setEditing(null); } catch (e) { setError('Modification refusée : ' + e.message); } finally { setBusy(false); } };
-  const remove = async restaurant => { if (!window.confirm(`Supprimer la fiche « ${restaurant.name} » ?`)) return; try { await deleteDoc(doc(db, 'platform', 'directory', 'restaurants', restaurant.id)); } catch (e) { setError('Suppression refusée : ' + e.message); } };
+  const toggle = async restaurant => {
+    const nextStatus = restaurant.status === 'suspendu' ? 'actif' : 'suspendu';
+    const confirmed = await dialog.confirm({
+      title: nextStatus === 'suspendu' ? 'Suspendre le restaurant ?' : 'Réactiver le restaurant ?',
+      message: nextStatus === 'suspendu'
+        ? `« ${restaurant.name} » ne sera plus accessible à ses équipes jusqu’à sa réactivation.`
+        : `« ${restaurant.name} » redeviendra accessible à ses équipes.`,
+      confirmLabel: nextStatus === 'suspendu' ? 'Suspendre' : 'Réactiver',
+      tone: nextStatus === 'suspendu' ? 'danger' : 'default',
+    });
+    if (!confirmed) return;
+    try {
+      await setDoc(doc(db, 'platform', 'directory', 'restaurants', restaurant.id), { status: nextStatus, updatedAt: serverTimestamp() }, { merge: true });
+    } catch (e) { setError('Mise à jour refusée : ' + e.message); }
+  };
+  const openEdit = async restaurant => {
+    setError('');
+    setEditing({ id: restaurant.id, name: restaurant.name || '', email: restaurant.email || '', plan: restaurant.plan || 'Essentiel' });
+    setEditingMembers('');
+    setMembersBusy(true);
+    try {
+      const snap = await getDocs(collection(db, 'restaurants', restaurant.id, 'members'));
+      const emails = snap.docs.map(item => item.id);
+      if (!emails.length && restaurant.email) emails.push(memberEmailKey(restaurant.email));
+      setEditingMembers(emails.join(', '));
+    } catch (e) {
+      setError('Lecture des membres impossible : ' + e.message);
+    } finally {
+      setMembersBusy(false);
+    }
+  };
+  const updateRestaurant = async event => {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      const id = editing.id;
+      const contactEmail = memberEmailKey(editing.email);
+      await setDoc(doc(db, 'platform', 'directory', 'restaurants', id), { name: editing.name.trim(), email: editing.email.trim(), plan: editing.plan, updatedAt: serverTimestamp() }, { merge: true });
+      const desired = new Set(normalizeMemberEmailList(editingMembers));
+      if (contactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) desired.add(contactEmail);
+      const currentSnap = await getDocs(collection(db, 'restaurants', id, 'members'));
+      const current = new Set(currentSnap.docs.map(item => item.id));
+      for (const email of desired) {
+        if (!current.has(email)) {
+          await setDoc(doc(db, 'restaurants', id, 'members', email), { email, role: 'owner', updatedAt: serverTimestamp() }, { merge: true });
+        }
+      }
+      for (const email of current) {
+        if (!desired.has(email)) await deleteDoc(doc(db, 'restaurants', id, 'members', email));
+      }
+      setEditing(null);
+    } catch (e) { setError('Modification refusée : ' + e.message); } finally { setBusy(false); }
+  };
+  const remove = async restaurant => {
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer le restaurant ?',
+      message: `La fiche « ${restaurant.name} » sera définitivement supprimée de la console plateforme.`,
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    try {
+      await deleteDoc(doc(db, 'platform', 'directory', 'restaurants', restaurant.id));
+    } catch (e) { setError('Suppression refusée : ' + e.message); }
+  };
   const visibleRestaurants = restaurants.filter(r => `${r.name} ${r.id} ${r.email || ''}`.toLowerCase().includes(query.toLowerCase()) && (statusFilter === 'tous' || (r.status || 'actif') === statusFilter) && (planFilter === 'tous' || (r.plan || 'Essentiel') === planFilter));
   const formatDate = value => value?.toDate ? value.toDate().toLocaleDateString('fr-FR') : '—';
+  const appBaseUrl = window.location.origin + window.location.pathname;
   return html`<main className="superadmin-page"><header className="superadmin-header"><div><div className="auth-brand"><span className="auth-brand-mark">R</span><span>RestoPilot</span></div><p className="auth-eyebrow">CONSOLE PLATEFORME</p><h1>Gestion des restaurants</h1><p className="auth-description">Gère les établissements inscrits sur RestoPilot.</p></div><button className="btn btn-secondary" onClick=${() => { window.history.replaceState({}, '', window.location.pathname); window.location.reload(); }}>Quitter le portail</button></header>
     <section className="superadmin-stats"><article><span>Établissements</span><strong>${restaurants.length}</strong></article><article><span>Actifs</span><strong>${restaurants.filter(r => r.status !== 'suspendu').length}</strong></article><article><span>Suspendus</span><strong>${restaurants.filter(r => r.status === 'suspendu').length}</strong></article></section>
-    <section className="superadmin-card"><h2>Ajouter un restaurant</h2><form className="superadmin-form" onSubmit=${save}><label>Identifiant<input required value=${form.id} onInput=${e => setForm({ ...form, id: e.target.value })} placeholder="restaurant-kinshasa" /></label><label>Nom<input required value=${form.name} onInput=${e => setForm({ ...form, name: e.target.value })} placeholder="Le Comptoir" /></label><label>Courriel de contact<input type="email" value=${form.email} onInput=${e => setForm({ ...form, email: e.target.value })} placeholder="contact@restaurant.cd" /></label><label>Offre<select value=${form.plan} onChange=${e => setForm({ ...form, plan: e.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><button className="auth-submit" disabled=${busy}>${busy ? 'Enregistrement…' : 'Ajouter le restaurant'}</button></form>${error ? html`<p className="auth-error" role="alert">${error}</p>` : null}</section>
-    <section className="superadmin-card"><div className="superadmin-list-head"><h2>Établissements</h2><span>${visibleRestaurants.length} affiché(s) · ${restaurants.length} au total</span></div><div className="superadmin-filters"><input aria-label="Rechercher un restaurant" placeholder="Rechercher nom, identifiant ou courriel" value=${query} onInput=${e => setQuery(e.target.value)} /><select aria-label="Filtrer par état" value=${statusFilter} onChange=${e => setStatusFilter(e.target.value)}><option value="tous">Tous les états</option><option value="actif">Actifs</option><option value="suspendu">Suspendus</option></select><select aria-label="Filtrer par offre" value=${planFilter} onChange=${e => setPlanFilter(e.target.value)}><option value="tous">Toutes les offres</option><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></div>${visibleRestaurants.length ? html`<div className="superadmin-table-wrap"><table className="superadmin-table"><thead><tr><th>Restaurant</th><th>Contact</th><th>Offre</th><th>État</th><th>Créé · modifié</th><th>Actions</th></tr></thead><tbody>${visibleRestaurants.map(r => html`<tr><td><strong>${r.name || r.id}</strong><small>${r.id}</small></td><td>${r.email || '—'}</td><td>${r.plan || 'Essentiel'}</td><td><span className=${'superadmin-status ' + (r.status === 'suspendu' ? 'is-suspended' : '')}>${r.status || 'actif'}</span></td><td>${formatDate(r.createdAt)} · ${formatDate(r.updatedAt)}</td><td><div className="superadmin-actions"><button className="btn btn-secondary" onClick=${() => setEditing({ id: r.id, name: r.name || '', email: r.email || '', plan: r.plan || 'Essentiel' })}>Modifier</button><button className="btn btn-secondary" onClick=${() => toggle(r)}>${r.status === 'suspendu' ? 'Réactiver' : 'Suspendre'}</button><button className="btn btn-secondary" onClick=${() => remove(r)}>Supprimer</button></div></td></tr>`)}</tbody></table></div>` : html`<p className="superadmin-empty">${restaurants.length ? 'Aucun résultat avec ces filtres.' : 'Aucun restaurant enregistré pour l’instant.'}</p>`}</section>
-    ${editing ? html`<div className="modal-backdrop"><section className="superadmin-card superadmin-edit" role="dialog" aria-modal="true" aria-labelledby="superadmin-edit-title"><h2 id="superadmin-edit-title">Modifier ${editing.name}</h2><form className="superadmin-form" onSubmit=${updateRestaurant}><label>Nom<input required value=${editing.name} onInput=${e => setEditing({ ...editing, name: e.target.value })} /></label><label>Courriel<input type="email" value=${editing.email} onInput=${e => setEditing({ ...editing, email: e.target.value })} /></label><label>Offre<select value=${editing.plan} onChange=${e => setEditing({ ...editing, plan: e.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><div className="superadmin-actions"><button type="button" className="btn btn-secondary" onClick=${() => setEditing(null)}>Annuler</button><button className="auth-submit" disabled=${busy}>Enregistrer</button></div></form></section></div>` : null}
+    <section className="superadmin-card"><h2>Ajouter un restaurant</h2><form className="superadmin-form" onSubmit=${save}><label>Identifiant<input required value=${form.id} onInput=${e => setForm({ ...form, id: e.target.value })} placeholder="restaurant-kinshasa" /></label><label>Nom<input required value=${form.name} onInput=${e => setForm({ ...form, name: e.target.value })} placeholder="Le Comptoir" /></label><label>Courriel de contact (accès administrateur)<input type="email" value=${form.email} onInput=${e => setForm({ ...form, email: e.target.value })} placeholder="contact@restaurant.cd" /></label><label>Mot de passe administrateur (optionnel, crée le compte Firebase)<input type="password" autoComplete="new-password" value=${form.password} onInput=${e => setForm({ ...form, password: e.target.value })} placeholder="6 caractères minimum" /></label><label>Offre<select value=${form.plan} onChange=${e => setForm({ ...form, plan: e.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><button className="auth-submit" disabled=${busy}>${busy ? 'Enregistrement…' : 'Ajouter le restaurant'}</button></form>${error ? html`<p className="auth-error" role="alert">${error}</p>` : null}</section>
+    <section className="superadmin-card"><div className="superadmin-list-head"><h2>Établissements</h2><span>${visibleRestaurants.length} affiché(s) · ${restaurants.length} au total</span></div><div className="superadmin-filters"><input aria-label="Rechercher un restaurant" placeholder="Rechercher nom, identifiant ou courriel" value=${query} onInput=${e => setQuery(e.target.value)} /><select aria-label="Filtrer par état" value=${statusFilter} onChange=${e => setStatusFilter(e.target.value)}><option value="tous">Tous les états</option><option value="actif">Actifs</option><option value="suspendu">Suspendus</option></select><select aria-label="Filtrer par offre" value=${planFilter} onChange=${e => setPlanFilter(e.target.value)}><option value="tous">Toutes les offres</option><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></div>${visibleRestaurants.length ? html`<div className="superadmin-table-wrap"><table className="superadmin-table"><thead><tr><th>Restaurant</th><th>Contact</th><th>Offre</th><th>État</th><th>Créé · modifié</th><th>Actions</th></tr></thead><tbody>${visibleRestaurants.map(r => html`<tr><td><strong>${r.name || r.id}</strong><small>${r.id}</small></td><td>${r.email || '—'}</td><td>${r.plan || 'Essentiel'}</td><td><span className=${'superadmin-status ' + (r.status === 'suspendu' ? 'is-suspended' : '')}>${r.status || 'actif'}</span></td><td>${formatDate(r.createdAt)} · ${formatDate(r.updatedAt)}</td><td><div className="superadmin-actions"><button className="btn btn-secondary" onClick=${() => openEdit(r)}>Modifier</button><button className="btn btn-secondary" onClick=${() => toggle(r)}>${r.status === 'suspendu' ? 'Réactiver' : 'Suspendre'}</button><button className="btn btn-secondary" onClick=${() => remove(r)}>Supprimer</button></div></td></tr>`)}</tbody></table></div>` : html`<p className="superadmin-empty">${restaurants.length ? 'Aucun résultat avec ces filtres.' : 'Aucun restaurant enregistré pour l’instant.'}</p>`}</section>
+    ${editing ? html`<div className="modal-backdrop"><section className="superadmin-card superadmin-edit" role="dialog" aria-modal="true" aria-labelledby="superadmin-edit-title"><h2 id="superadmin-edit-title">Modifier ${editing.name}</h2><form className="superadmin-form" onSubmit=${updateRestaurant}><label>Nom<input required value=${editing.name} onInput=${e => setEditing({ ...editing, name: e.target.value })} /></label><label>Courriel de contact (accès administrateur)<input type="email" value=${editing.email} onInput=${e => setEditing({ ...editing, email: e.target.value })} /></label><label>Accès autorisés (e-mails séparés par des virgules)<input value=${editingMembers} disabled=${membersBusy} onInput=${e => setEditingMembers(e.target.value)} placeholder="gerant@resto.cd, staff@resto.cd" /></label><label>Offre<select value=${editing.plan} onChange=${e => setEditing({ ...editing, plan: e.target.value })}><option>Essentiel</option><option>Pro</option><option>Entreprise</option></select></label><p className="superadmin-note">Lien de l’espace restaurant : ${appBaseUrl}?restaurant=${editing.id}<br />Les membres sans compte doivent être créés dans Firebase Authentication (ou via le mot de passe à la création du restaurant).</p><div className="superadmin-actions"><button type="button" className="btn btn-secondary" onClick=${() => setEditing(null)}>Annuler</button><button className="auth-submit" disabled=${busy || membersBusy}>Enregistrer</button></div></form></section></div>` : null}
     <p className="superadmin-note">Connecté avec le compte administrateur Firebase autorisé.</p></main>`;
 }
 
@@ -1800,8 +2201,19 @@ function App() {
   // Receive QR menu orders in admin (same browser/device) in real time.
   useEffect(() => {
     if (!preferences.sync) return;
-    const onIncoming = (order, announce = true) => {
-      if (!order || !order.id) return;
+    const onIncoming = (rawOrder, announce = true) => {
+      if (!rawOrder || !rawOrder.id) return;
+      const rawVersion = rawOrder.updatedAt || rawOrder.createdAt || '';
+      const knownVersion = seenOrderVersionsRef.current.get(rawOrder.id);
+      const existingBefore = loadOrders().find(existing => existing.id === rawOrder.id) || null;
+      const existingVersionBefore = existingBefore ? (existingBefore.updatedAt || existingBefore.createdAt || '') : '';
+      // Preserve the prices agreed when the order was first accepted, but never
+      // trust prices that only exist in a freshly submitted client payload.
+      const priceReference = (knownVersion !== undefined || (existingBefore && existingVersionBefore !== rawVersion))
+        ? existingBefore
+        : null;
+      const order = sanitizeIncomingQrOrder(rawOrder, priceReference, PRODUCTS);
+      if (!order) return;
       if (loadDeletedOrderIds().has(order.id)) return;
       const version = order.updatedAt || order.createdAt || '';
       const previousVersion = seenOrderVersionsRef.current.get(order.id);
@@ -1909,7 +2321,7 @@ function App() {
     window.addEventListener('storage', onStorage);
 
     let initialQrSnapshot = true;
-    const stopQrInbox = onSnapshot(collection(db, 'restaurants', 'restopilot', 'qrInbox'), snapshot => {
+    const stopQrInbox = onSnapshot(collection(db, 'restaurants', getRestaurantId(), 'qrInbox'), snapshot => {
       snapshot.docChanges().forEach(change => {
         if (change.type === 'removed') return;
         const order = change.doc.data();
@@ -2934,6 +3346,7 @@ function CaissePage({ onRefresh, orders, cashEntries, setCashEntries, showToast 
    Comptoir (prise de commande POS)
    ---------------------------------------------------------- */
 function ComptoirPage({ onRefresh, cart, addToCart, updateQty, clearCart, cartTotal, cartCount, placeOrder, paymentConfirmation, cartOpenMobile, setCartOpenMobile, tables = TABLES, showToast = () => {}, catalogVersion = 0 }) {
+  const dialog = useDialog();
   const [cat, setCat] = useState('all');
   const [q, setQ] = useState('');
   const [products, setProducts] = useState(() => loadProducts());
@@ -2988,9 +3401,15 @@ function ComptoirPage({ onRefresh, cart, addToCart, updateQty, clearCart, cartTo
     showToast('Produit mis à jour.', 'success', { title: 'Validation' });
   };
 
-  const deleteProduct = () => {
+  const deleteProduct = async () => {
     if (!editingProduct) return;
-    if (!window.confirm('Supprimer le produit « ' + editingProduct.name + ' » ?')) return;
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer le produit ?',
+      message: 'Le produit « ' + editingProduct.name + ' » sera retiré du catalogue.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     const id = editingProduct.id;
     setProducts(prev => {
       const next = prev.filter(p => p.id !== id);
@@ -3394,6 +3813,7 @@ function CartPanel({ cart, updateQty, clearCart, cartTotal, cartCount, placeOrde
    Orders
    ---------------------------------------------------------- */
 function OrdersPage({ orders, setOrders, setCashEntries, updateOrderStatus, onRefresh, showToast = () => {} }) {
+  const dialog = useDialog();
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [selected, setSelected] = useState(null);
@@ -3438,10 +3858,16 @@ function OrdersPage({ orders, setOrders, setCashEntries, updateOrderStatus, onRe
     showToast(labels[status] || 'Commande mise à jour.', status === 'cancelled' ? 'warning' : 'success', { title: 'Validation' });
   };
 
-  const deleteOrder = (id) => {
+  const deleteOrder = async (id) => {
     const target = orders.find(o => o.id === id);
     if (target?.status === 'paid') { showToast('Une commande payée ne peut pas être supprimée.', 'warning', { title: 'Action impossible' }); return; }
-    if (!window.confirm('Supprimer la commande ' + id + ' ?')) return;
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer la commande ?',
+      message: 'La commande ' + id + ' sera supprimée définitivement.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     // Une commande annulée a déjà rendu ses points et son stock : ne pas les retirer une seconde fois.
     if (target && target.status !== 'cancelled') {
       adjustCustomerPoints(target.customer?.phone, target.customer?.name, -pointsForOrder(target));
@@ -3460,16 +3886,29 @@ function OrdersPage({ orders, setOrders, setCashEntries, updateOrderStatus, onRe
     showToast('Commande ' + id + ' supprimée.', 'success', { title: 'Validation' });
   };
 
-  const cancelOrder = (order) => {
+  const cancelOrder = async (order) => {
     if (!order) return;
     if (order.status === 'cancelled') return;
-    if (!window.confirm('Annuler la commande ' + order.id + ' ?')) return;
+    const confirmed = await dialog.confirm({
+      title: 'Annuler la commande ?',
+      message: 'La commande ' + order.id + ' sera marquée comme annulée.',
+      confirmLabel: 'Annuler la commande',
+      cancelLabel: 'Retour',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
 
     let reversePoints = order.status !== 'paid';
     let refundRedemption = false;
 
     if (order.status === 'paid') {
-      const refund = window.confirm('Cette commande est déjà encaissée. Enregistrer un remboursement ?');
+      const refund = await dialog.confirm({
+        title: 'Enregistrer un remboursement ?',
+        message: 'Cette commande est déjà encaissée. Enregistrer un remboursement en caisse et rendre les points utilisés ?',
+        confirmLabel: 'Rembourser',
+        cancelLabel: 'Non',
+        tone: 'danger',
+      });
       reversePoints = refund;
       refundRedemption = refund && pointsRedeemedForOrder(order) > 0;
       if (refund) {
@@ -3530,36 +3969,6 @@ function OrdersPage({ orders, setOrders, setCashEntries, updateOrderStatus, onRe
     showToast('Commande ' + order.id + ' annulée.', 'warning', { title: 'Validation' });
   };
 
-  const editCustomer = (order) => {
-    const currentName = (order.customer && order.customer.name) || '';
-    const currentPhone = (order.customer && order.customer.phone) || '';
-    const name = window.prompt('Nom du client :', currentName);
-    if (name === null) return;
-    const phone = window.prompt('Numéro du client :', currentPhone);
-    if (phone === null) return;
-    const customer = { name: name.trim(), phone: normalizePhone(phone) };
-    const orderPoints = pointsForOrder(order);
-    const orderRedemption = pointsRedeemedForOrder(order);
-    if (!phonesMatch(currentPhone, customer.phone)) {
-      adjustCustomerPoints(currentPhone, currentName, -orderPoints + orderRedemption);
-      adjustCustomerPoints(customer.phone, customer.name, orderPoints - orderRedemption);
-    }
-    const updatedOrders = orders.map(o => o.id === order.id ? { ...o, customer } : o);
-    setOrders(updatedOrders);
-    saveOrders(updatedOrders);
-    const stored = loadQrOrders();
-    const idx = stored.findIndex(o => o.id === order.id);
-    if (idx >= 0) {
-      stored[idx] = { ...stored[idx], customer };
-      saveQrOrders(stored);
-    } else {
-      // keep a copy so merge keeps customer info
-      saveQrOrder({ ...order, customer });
-    }
-    setSelected(prev => (prev && prev.id === order.id ? { ...prev, customer } : prev));
-    showToast('Client mis à jour.', 'success', { title: 'Validation' });
-  };
-
   const filters = [
     { id: 'all', label: 'Toutes' },
     { id: 'new', label: 'Nouvelles' },
@@ -3589,19 +3998,26 @@ function OrdersPage({ orders, setOrders, setCashEntries, updateOrderStatus, onRe
     setEditLines(prev => prev.map((l,i) => i === idx ? { ...l, ...patch } : l));
   };
   const addEditLine = () => setEditLines(prev => [...prev, { name: '', qty: 1, price: 0 }]);
-  const removeEditLine = (idx) => {
+  const removeEditLine = async (idx) => {
     const line = editLines[idx];
-    if (!line || !window.confirm('Supprimer « ' + line.name + ' » de cette commande ?')) return;
+    if (!line) return;
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer cet article ?',
+      message: '« ' + (line.name || 'Article') + ' » sera retiré de la commande.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     setEditLines(prev => prev.filter((_,i) => i !== idx));
   };
 
-  const saveOrderEdits = () => {
+  const saveOrderEdits = async () => {
     if (!selected) return;
     const cleaned = editLines
       .map(l => ({ name: String(l.name || '').trim(), qty: Math.max(1, Math.floor(Number(l.qty) || 0)), price: Math.max(0, Number(l.price) || 0) }))
       .filter(l => l.name);
     if (cleaned.length === 0) {
-      window.alert('Ajoutez au moins un article.');
+      await dialog.alert({ title: 'Commande incomplète', message: 'Ajoutez au moins un article à la commande.' });
       return;
     }
     const grossTotal = cleaned.reduce((s,l) => s + l.qty * l.price, 0);
@@ -3888,15 +4304,18 @@ function getMenuParams() {
   return {
     menu: p.get('menu') === '1',
     table: p.get('table') || 'Table',
+    tableToken: cleanTableToken(p.get('t') || p.get('tableToken') || ''),
   };
 }
 
-function menuUrlForTable(tableName) {
+function menuUrlForTable(tableName, tableToken = '') {
   const url = new URL(window.location.href);
   url.search = '';
   url.hash = '';
   url.searchParams.set('menu', '1');
+  url.searchParams.set('restaurant', getRestaurantId());
   url.searchParams.set('table', tableName);
+  if (tableToken) url.searchParams.set('t', tableToken);
   return url.toString();
 }
 
@@ -3927,15 +4346,7 @@ function QrCodeImage({ value, size = 180, label = 'QR code' }) {
   return html`<img className="qr-image" src=${src} width=${size} height=${size} alt=${label} />`;
 }
 
-function ClientMenuPage({ tableName }) {
-  useEffect(() => {
-    const viewport = document.querySelector('meta[name="viewport"]');
-    if (!viewport || !window.matchMedia('(max-width: 699px)').matches) return undefined;
-    const previousContent = viewport.content;
-    viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
-    return () => { viewport.content = previousContent; };
-  }, []);
-
+function ClientMenuPage({ tableName, tableToken = '' }) {
   const [cat, setCat] = useState('all');
   const [q, setQ] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -3957,12 +4368,14 @@ function ClientMenuPage({ tableName }) {
   const [phoneInput, setPhoneInput] = useState('');
   const [identityError, setIdentityError] = useState('');
 
-  const activeOrderKey = 'restopilot_active_qr_order_' + String(tableName || 'table').toLowerCase().replace(/\s+/g,'_');
+  const activeOrderKey = tenantKey('active_qr_order_' + String(tableName || 'table').toLowerCase().replace(/\s+/g,'_'));
   const [activeOrderId, setActiveOrderId] = useState('');
   const [settings, setSettings] = useState(() => loadSettings());
+  const [resolvedTableName, setResolvedTableName] = useState(tableName || 'Table');
+  const [tableTokenStatus, setTableTokenStatus] = useState(tableToken ? 'checking' : 'legacy');
 
   useEffect(() => {
-    const menuRef = doc(qrDb, 'restaurants', 'restopilot', 'public', 'menu');
+    const menuRef = doc(qrDb, 'restaurants', getRestaurantId(), 'public', 'menu');
     return onSnapshot(menuRef, snapshot => {
       if (!snapshot.exists()) return;
       const menu = snapshot.data();
@@ -3971,6 +4384,26 @@ function ClientMenuPage({ tableName }) {
       if (menu.settings && typeof menu.settings === 'object') setSettings(current => ({ ...current, ...menu.settings }));
     }, error => console.warn('[RestoPilot] Le menu publié est indisponible.', error));
   }, []);
+
+  useEffect(() => {
+    if (!tableToken) { setTableTokenStatus('legacy'); return undefined; }
+    let alive = true;
+    setTableTokenStatus('checking');
+    getDoc(doc(qrDb, 'restaurants', getRestaurantId(), 'publicTables', tableToken))
+      .then(snapshot => {
+        if (!alive) return;
+        if (snapshot.exists()) {
+          const data = snapshot.data() || {};
+          const name = String(data.name || '').trim();
+          if (name) setResolvedTableName(name);
+          setTableTokenStatus('valid');
+        } else {
+          setTableTokenStatus('invalid');
+        }
+      })
+      .catch(() => { if (alive) setTableTokenStatus('unreachable'); });
+    return () => { alive = false; };
+  }, [tableToken]);
 
   // Each page load starts a clean menu session; the restaurant's recorded order is preserved.
   useEffect(() => {
@@ -4086,6 +4519,11 @@ function ClientMenuPage({ tableName }) {
     }
     setSubmittingOrder(true);
     setOrderError('');
+    if (tableToken && tableTokenStatus === 'invalid') {
+      setOrderError('Ce QR code de table n’est plus reconnu. Scannez le QR code affiché sur votre table ou demandez de l’aide.');
+      setSubmittingOrder(false);
+      return;
+    }
     const now = new Date();
     const isEdit = !!activeOrderId;
     const orderId = activeOrderId || `${createOrderNumber(now)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
@@ -4099,7 +4537,7 @@ function ClientMenuPage({ tableName }) {
     const previousLines = previousOrder?.lines || [];
     const order = {
       id: orderId,
-      table: tableName || 'Table',
+      table: resolvedTableName || tableName || 'Table',
       items: cart.reduce((s, l) => s + l.qty, 0),
       total: orderTotal,
       status: preservedStatus,
@@ -4107,27 +4545,39 @@ function ClientMenuPage({ tableName }) {
       channel: 'QR',
       note: isEdit ? 'Commande modifiée par le client' : '',
       vatRate: getVatRate(),
-      lines: cart.map(l => ({ name: l.name, qty: l.qty, price: l.price })),
+      lines: cart.map(l => ({ id: l.id, name: l.name, qty: l.qty, price: l.price })),
       createdAt: previousOrder?.createdAt || now.toISOString(),
       updatedAt: now.toISOString(),
       source: 'qr-menu',
       customer: { name: customer.name, phone: customer.phone },
       pointsEarned: earned
     };
-    // The inbox document always keeps status "new" and its original createdAt so
-    // that the Firestore update rules accept client edits.
-    const remoteOrder = { ...order, status: 'new', createdAt: order.createdAt };
     try {
       if (!qrAuth.currentUser) await signInAnonymously(qrAuth);
-      const remoteKey = 'restopilot_qr_remote_' + orderId;
+      const clientUid = qrAuth.currentUser?.uid || '';
+      if (!clientUid) throw new Error('anonymous-auth-unavailable');
+      // The inbox document always keeps status "new" and its original createdAt so
+      // that the Firestore update rules accept client edits. tableToken proves the
+      // customer scanned this table's QR code; clientUid binds edits to its author.
+      const remoteOrder = {
+        ...order,
+        status: 'new',
+        createdAt: order.createdAt,
+        tableToken: tableToken || '',
+        clientUid,
+      };
+      const remoteKey = tenantKey('qr_remote_' + orderId);
       const knownRemoteId = localStorage.getItem(remoteKey);
-      const qrInbox = collection(qrDb, 'restaurants', 'restopilot', 'qrInbox');
-      const remoteRef = knownRemoteId ? doc(qrDb, 'restaurants', 'restopilot', 'qrInbox', knownRemoteId) : doc(qrInbox);
+      const qrInbox = collection(qrDb, 'restaurants', getRestaurantId(), 'qrInbox');
+      const remoteRef = knownRemoteId ? doc(qrDb, 'restaurants', getRestaurantId(), 'qrInbox', knownRemoteId) : doc(qrInbox);
       await setDoc(remoteRef, remoteOrder);
       localStorage.setItem(remoteKey, remoteRef.id);
     } catch (error) {
       console.warn('[RestoPilot] Envoi de la commande QR impossible.', error);
-      setOrderError('La commande n’a pas été transmise. Vérifiez la connexion et réessayez.');
+      const denied = error?.code === 'permission-denied';
+      setOrderError(denied
+        ? 'Commande refusée : ce QR code de table n’est plus valide ou la commande a été bloquée. Scannez le QR code affiché sur votre table.'
+        : 'La commande n’a pas été transmise. Vérifiez la connexion et réessayez.');
       setSubmittingOrder(false);
       return;
     }
@@ -4175,6 +4625,9 @@ function ClientMenuPage({ tableName }) {
         <div className="public-menu-hero">
           <h1 className="public-menu-title">Notre carte</h1>
           <p className="public-menu-sub">Choisissez vos plats et commandez depuis votre table.</p>
+          ${tableToken && tableTokenStatus === 'invalid' ? html`
+            <p className="public-menu-table-warning" role="alert">Ce QR code n’est plus reconnu pour cette table. Demandez un QR code à jour à votre serveur.</p>
+          ` : null}
           ${customer ? html`
             <p className="public-menu-greeting">
               Bonjour <span className="public-menu-greeting-name">${customerName(customer)}</span>
@@ -4425,6 +4878,7 @@ function ClientMenuPage({ tableName }) {
    Tables
    ---------------------------------------------------------- */
 function TablesPage({ onRefresh, orders = [], tables = TABLES, setTables, showToast = () => {} }) {
+  const dialog = useDialog();
   const safeOrders = Array.isArray(orders) ? orders : [];
   const [filter, setFilter] = useState('all');
   const [qrTable, setQrTable] = useState(null);
@@ -4481,14 +4935,20 @@ function TablesPage({ onRefresh, orders = [], tables = TABLES, setTables, showTo
     const zone = String(tableZone || '').trim();
     if (!name || !Number.isFinite(seats) || seats < 1) { setFormError('Indiquez un nom et au moins une place.'); return; }
     if (tables.some(t => String(t.name || '').trim().toLowerCase() === name.toLowerCase())) { setFormError('Ce nom de table existe déjà.'); return; }
-    const next = [...tables, { id: 'T' + Date.now(), name, seats, zone }];
+    const next = [...tables, { id: 'T' + Date.now(), name, seats, zone, token: createTableToken() }];
     setTables(next); TABLES = next; saveTables(next);
     setTableName(''); setTableSeats('4'); setTableZone(''); setFormError(''); setAdding(false);
     showToast('Table ajoutée.', 'success', { title: 'Validation' });
   };
-  const removeTable = (table) => {
+  const removeTable = async (table) => {
     if (table.ordersForTable.length) return;
-    if (!window.confirm('Supprimer la table « ' + table.name + ' » ?')) return;
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer la table ?',
+      message: 'La table « ' + table.name + ' » et son QR code seront supprimés du plan de salle.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     const next = tables.filter(t => t.id !== table.id);
     setTables(next); TABLES = next; saveTables(next);
     showToast('Table supprimée.', 'success', { title: 'Validation' });
@@ -4521,7 +4981,7 @@ function TablesPage({ onRefresh, orders = [], tables = TABLES, setTables, showTo
   };
 
   const closeQr = () => setQrTable(null);
-  const qrUrl = qrTable ? menuUrlForTable(qrTable.name) : '';
+  const qrUrl = qrTable ? menuUrlForTable(qrTable.name, qrTable.token) : '';
 
   const copyLink = async () => {
     if (!qrUrl) return;
@@ -4529,7 +4989,11 @@ function TablesPage({ onRefresh, orders = [], tables = TABLES, setTables, showTo
       await navigator.clipboard.writeText(qrUrl);
       showToast('Lien du menu copié.', 'success', { title: 'Validation' });
     } catch (err) {
-      window.prompt('Copiez le lien du menu :', qrUrl);
+      await dialog.alert({
+        title: 'Lien du menu',
+        message: 'La copie automatique a échoué. Sélectionnez et copiez le lien ci-dessous :',
+        code: qrUrl,
+      });
     }
   };
 
@@ -4547,7 +5011,7 @@ function TablesPage({ onRefresh, orders = [], tables = TABLES, setTables, showTo
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     } catch (error) {
-      window.alert('Impossible de générer le QR code SVG.');
+      await dialog.alert({ title: 'QR code', message: 'Impossible de générer le QR code SVG.' });
     }
   };
 
@@ -4580,7 +5044,7 @@ function TablesPage({ onRefresh, orders = [], tables = TABLES, setTables, showTo
         <div className="tables-grid">
           ${filtered.map(t => {
             const st = tableStatusInfo(t.status);
-            const url = menuUrlForTable(t.name);
+            const url = menuUrlForTable(t.name, t.token);
             const s = tableStats(t.name);
             const hasOngoing = s.count > 0;
             return html`
@@ -4705,6 +5169,7 @@ function TablesPage({ onRefresh, orders = [], tables = TABLES, setTables, showTo
    Menu management
    ---------------------------------------------------------- */
 function MenuPage({ onRefresh, showToast = () => {} }) {
+  const dialog = useDialog();
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
   const [products, setProducts] = useState(() => loadProducts());
@@ -4752,9 +5217,15 @@ function MenuPage({ onRefresh, showToast = () => {} }) {
     setEditingProduct(null); setProductError('');
     showToast(isNewProduct ? 'Produit ajouté.' : 'Produit mis à jour.', 'success', { title: 'Validation' });
   };
-  const deleteProduct = () => {
+  const deleteProduct = async () => {
     if (!editingProduct) return;
-    if (!window.confirm('Supprimer le produit « ' + editingProduct.name + ' » ?')) return;
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer le produit ?',
+      message: 'Le produit « ' + editingProduct.name + ' » sera retiré du menu.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     const id = editingProduct.id;
     setProducts(prev => {
       const next = prev.filter(p => p.id !== id);
@@ -4777,8 +5248,15 @@ function MenuPage({ onRefresh, showToast = () => {} }) {
     setNewCategoryName(''); setCategoryError(''); setAddingCategory(false);
     showToast('Catégorie ajoutée.', 'success', { title: 'Validation' });
   };
-  const deleteMenuCategory = category => {
-    if (!category || !window.confirm('Supprimer le filtre « ' + category.label + ' » ? Les produits concernés seront déplacés dans Plats.')) return;
+  const deleteMenuCategory = async category => {
+    if (!category) return;
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer la catégorie ?',
+      message: 'Le filtre « ' + category.label + ' » sera supprimé. Les produits concernés seront déplacés dans Plats.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     const nextProducts = products.map(product => product.cat === category.id ? { ...product, cat: 'plats' } : product);
     saveProducts(nextProducts); PRODUCTS = nextProducts; setProducts(nextProducts);
     const nextCategories = menuCategories.filter(item => item.id !== category.id);
@@ -4922,6 +5400,7 @@ function ClientsPage({ onRefresh }) {
    Stocks
    ---------------------------------------------------------- */
 function StocksPage({ onRefresh, showToast = () => {} }) {
+  const dialog = useDialog();
   const [q, setQ] = useState('');
   const [items, setItems] = useState(() => loadStock());
   const [categories, setCategories] = useState(() => loadStockCategories());
@@ -4951,8 +5430,15 @@ function StocksPage({ onRefresh, showToast = () => {} }) {
     setCategory(cleanName); setNewCategoryName(''); setCategoryError(''); setAddingCategory(false);
     showToast('Catégorie ajoutée.', 'success', { title: 'Validation' });
   };
-  const deleteCategory = value => {
-    if (!value || value.toLocaleLowerCase('fr') === 'frais' || !window.confirm('Supprimer le filtre « ' + value + ' » ? Les articles concernés seront déplacés dans Frais.')) return;
+  const deleteCategory = async value => {
+    if (!value || value.toLocaleLowerCase('fr') === 'frais') return;
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer la catégorie ?',
+      message: 'Le filtre « ' + value + ' » sera supprimé. Les articles concernés seront déplacés dans Frais.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     const nextItems = items.map(item => item.cat.toLocaleLowerCase('fr') === value.toLocaleLowerCase('fr') ? { ...item, cat: 'Frais' } : item);
     const nextCategories = categories.filter(item => item.toLocaleLowerCase('fr') !== value.toLocaleLowerCase('fr'));
     setItems(nextItems); saveStock(nextItems); setCategories(nextCategories); saveStockCategories(nextCategories);
@@ -4971,8 +5457,15 @@ function StocksPage({ onRefresh, showToast = () => {} }) {
     setItems(next); saveStock(next); setEditing(null); setError('');
     showToast(isNew ? 'Article de stock ajouté.' : 'Stock mis à jour.', 'success', { title: 'Validation' });
   };
-  const deleteItem = () => {
-    if (!editing || !window.confirm('Supprimer l’article de stock « ' + editing.name + ' » ?')) return;
+  const deleteItem = async () => {
+    if (!editing) return;
+    const confirmed = await dialog.confirm({
+      title: 'Supprimer l’article de stock ?',
+      message: 'L’article « ' + editing.name + ' » sera supprimé du stock.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
     const next = items.filter(s => s.id !== editing.id);
     setItems(next); saveStock(next); setEditing(null);
     showToast('Article de stock supprimé.', 'success', { title: 'Validation' });
@@ -5567,7 +6060,7 @@ function NotificationsPage({ notifications, onRefresh }) {
    Mount
    ---------------------------------------------------------- */
 function cleanupLegacyDemoData() {
-  const migrationKey = 'restopilot_legacy_demo_cleanup_v1';
+  const migrationKey = tenantKey('legacy_demo_cleanup_v1');
   if (localStorage.getItem(migrationKey)) return;
   const demoOrderIds = new Set(['#1037', '#1038', '#1039', '#1040', '#1041', '#1042']);
   const demoNames = new Set(['aline mbuyi', 'patrick ilunga', 'grâce kabeya', 'david tshibangu', 'sarah lunda', 'jean kalala']);
@@ -5592,7 +6085,7 @@ function cleanupLegacyDemoData() {
     const customer = JSON.parse(localStorage.getItem(CUSTOMER_KEY) || 'null');
     if (demoNames.has(String(customer?.name || '').trim().toLocaleLowerCase('fr'))) localStorage.removeItem(CUSTOMER_KEY);
   } catch (e) { reportAppError('Lecture du profil client local impossible pendant le nettoyage.', e); try { localStorage.removeItem(CUSTOMER_KEY); } catch (removeError) { reportAppError('Suppression du profil client local invalide impossible.', removeError); } }
-  const activeOrderKeys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(key => key && key.startsWith('restopilot_active_qr_order_'));
+  const activeOrderKeys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(key => key && key.startsWith(tenantKey('active_qr_order_')));
   activeOrderKeys.forEach(key => { if (demoOrderIds.has(localStorage.getItem(key))) localStorage.removeItem(key); });
   localStorage.setItem(migrationKey, '1');
 }
@@ -5604,7 +6097,15 @@ migrateInventoryTracking();
 const root = createRoot(document.getElementById('root'));
 const menuParams = getMenuParams();
 if (menuParams.menu) {
-  root.render(html`<${ClientMenuPage} tableName=${menuParams.table} />`);
+  root.render(html`
+    <${DialogProvider}>
+      <${ClientMenuPage} tableName=${menuParams.table} tableToken=${menuParams.tableToken} />
+    <//>
+  `);
 } else {
-  root.render(html`<${FirebaseAdminGate} />`);
+  root.render(html`
+    <${DialogProvider}>
+      <${FirebaseAdminGate} />
+    <//>
+  `);
 }
